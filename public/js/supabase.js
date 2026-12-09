@@ -20,7 +20,8 @@
     return fetch(client.url + '/rest/v1/' + path, Object.assign({}, init, { headers: headers }));
   };
 
-  fetch('/config.json', { cache: 'no-store' })
+  // Relative path so it works both at the site root and under a GitHub Pages subpath.
+  fetch('config.json', { cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error('config ' + r.status); return r.json(); })
     .then(function (cfg) {
       client.url = cfg.supabaseUrl;

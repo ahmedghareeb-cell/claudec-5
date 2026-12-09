@@ -62,12 +62,12 @@ const html = `<!DOCTYPE html>
 <title>Power House HR Toolkit</title>
 <meta name="description" content="Bilingual (English / Arabic) HR prompts, templates and worked examples for every stage of the employee lifecycle, with Egyptian labour-law checkpoints.">
 <meta name="theme-color" content="#C94500">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2${fonts}" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="bar"><div class="wrap">
@@ -79,9 +79,9 @@ const html = `<!DOCTYPE html>
 </div></header>
 <main id="app" class="wrap"></main>
 <footer><div class="wrap" id="foot"></div><div class="wrap" id="conn" role="status"></div></footer>
-<script src="/js/data.js"></script>
-<script src="/js/app.js"></script>
-<script src="/js/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/supabase.js"></script>
 </body>
 </html>
 `;

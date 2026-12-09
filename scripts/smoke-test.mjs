@@ -55,7 +55,8 @@ for (const [p, status, type] of expectations) {
   check(r.status === status && r.type.includes(type), `GET ${p} -> ${status} ${type} (got ${r.status} ${r.type})`);
 }
 const home = await get('/');
-check(['/styles.css', '/js/data.js', '/js/app.js', '/favicon.svg', '/manifest.webmanifest'].every((a) => home.body.includes(a)), 'index.html references every local asset');
+check(['styles.css', 'js/data.js', 'js/app.js', 'js/supabase.js', 'favicon.svg', 'manifest.webmanifest'].every((a) => home.body.includes(`"${a}"`)), 'index.html references every local asset by relative path');
+check(!/(?:href|src)="\//.test(home.body), 'index.html has no root-absolute asset paths (needed for GitHub Pages subpath)');
 
 // /config.json is 200 with a .env, 503 without; either way it must never leak anything but url + publishable key.
 const cfg = await get('/config.json');
