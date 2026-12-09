@@ -303,7 +303,12 @@
     return '<div class="fld' + (e.length ? ' bad' : '') + '"><label for="' + id + '">' + esc(T(f.label)) + req + '</label>' + ctl + hint + ex + err + '</div>';
   }
   function rowsHtml(t, d, f, i, errs) {
-    var rows = d.v[f.key]; if (!rows || !rows.length) { rows = d.v[f.key] = []; for (var k = 0; k < (f.minRows || 1); k++) rows.push({}); }
+    var rows = d.v[f.key];
+    if (!rows || !rows.length) {
+      rows = d.v[f.key] = []; var def = t.curated && t.curated.defaults && t.curated.defaults[f.key];
+      if (def) def.forEach(function (r) { var o = {}; Object.keys(r).forEach(function (c) { o[c] = Array.isArray(r[c]) ? r[c][L()] : r[c]; }); rows.push(o); });
+      else for (var k = 0; k < (f.minRows || 1); k++) rows.push({});
+    }
     var gerr = errFor(errs, f.key, null);
     var body = rows.map(function (r, ri) {
       var cells = f.columns.map(function (c, ci) {
@@ -324,6 +329,7 @@
   }
   function liveText(t, d) {
     var v = d.v;
+    if (t.curated && t.curated.live) return t.curated.live(v, lang);
     if (t.id === '03-3') { var c = PH.calc.scorecard((v.criteria || []).filter(function (r) { return r.criterion; })); if (!c.n) return ''; return tt('Weights total ', 'مجموع الأوزان ') + c.sumW + '%' + (c.weightsOk ? ' ✓' : tt(' (must be 100%)', ' (يجب أن يكون 100٪)')) + ' · ' + tt('Weighted total: ', 'المجموع الموزون: ') + (c.complete && c.weightsOk ? c.total.toFixed(2) + ' / 5' : '—'); }
     if (t.id === '10-2') { var a = PH.calc.attrition(v); return a.annual != null ? tt('Annualised attrition rate: ', 'معدل ترك العمل السنوي: ') + a.annual.toFixed(1) + '%' : tt('Annualised attrition rate: — (enter all figures)', 'معدل ترك العمل السنوي: — (أدخل كل الأرقام)'); }
     if (t.id === '02-2') { var s = PH.calc.timeShare(v.duties || []); return s.entered ? tt('Time share total: ', 'إجمالي نسبة الوقت: ') + s.total + '%' + (Math.abs(s.total - 100) < 0.001 ? ' ✓' : tt(' (aim for 100%)', ' (المستهدف 100٪)')) : ''; }

@@ -1,13 +1,13 @@
 # Content inventory and export mapping
 
-Generated from the shipped code (`node scripts/...`). Curated = hand-built form with validation and calculations. Derived = form fields come from the placeholders in the approved prompt and template, so content owners edit `public/js/data.js` only.
+Curated = hand-built form with validation and calculations. Derived = form fields come from the placeholders in the approved prompt and template, so content owners edit `public/js/data.js` only.
 
 | ID | Tool | Form | Fields | Required | Prompt slots | Exports |
 |---|---|---|---|---|---|---|
-| 01-1 | Workforce planning template | derived from approved prompt/template | 6 | 5 | 5 | DOCX, PDF (print), XLSX |
-| 01-2 | Role prioritisation | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 01-3 | Hiring timeline | derived from approved prompt/template | 5 | 3 | 3 | DOCX, PDF (print), XLSX |
-| 01-4 | Candidate sourcing plan | derived from approved prompt/template | 3 | 3 | 3 | DOCX, PDF (print), XLSX |
+| 01-1 | Workforce planning template | curated | 5 | 3 | 5 | DOCX, PDF (print), XLSX |
+| 01-2 | Role prioritisation | curated | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 01-3 | Hiring timeline | curated | 5 | 5 | 3 | DOCX, PDF (print), XLSX |
+| 01-4 | Candidate sourcing plan | curated | 10 | 9 | 3 | DOCX, PDF (print), XLSX |
 | 02-1 | Role profile template | curated | 10 | 2 | 3 | DOCX, PDF (print) |
 | 02-2 | Key responsibilities | curated | 4 | 2 | 2 | DOCX, PDF (print) |
 | 02-3 | Required skills | curated | 3 | 2 | 1 | DOCX, PDF (print), XLSX |
@@ -16,10 +16,10 @@ Generated from the shipped code (`node scripts/...`). Curated = hand-built form 
 | 03-2 | Sample questions | derived from approved prompt/template | 3 | 2 | 2 | DOCX, PDF (print) |
 | 03-3 | Evaluation scorecards | curated | 7 | 2 | 3 | DOCX, PDF (print), XLSX |
 | 03-4 | Hiring decision framework | derived from approved prompt/template | 5 | 4 | 4 | DOCX, PDF (print) |
-| 04-1 | 30-60-90 day plan | derived from approved prompt/template | 5 | 4 | 4 | DOCX, PDF (print) |
-| 04-2 | Onboarding checklist | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 04-3 | Key stakeholders | derived from approved prompt/template | 2 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 04-4 | New hire resources | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print) |
+| 04-1 | 30-60-90 day plan | curated | 10 | 5 | 4 | DOCX, PDF (print) |
+| 04-2 | Onboarding checklist | curated | 6 | 4 | 3 | DOCX, PDF (print), XLSX |
+| 04-3 | Key stakeholders | curated | 3 | 2 | 1 | DOCX, PDF (print), XLSX |
+| 04-4 | New hire resources | curated | 9 | 1 | 1 | DOCX, PDF (print) |
 | 05-1 | Announcement templates | derived from approved prompt/template | 5 | 2 | 2 | DOCX, PDF (print) |
 | 05-2 | Change communications | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
 | 05-3 | Team updates | derived from approved prompt/template | 3 | 2 | 2 | DOCX, PDF (print) |

@@ -110,6 +110,35 @@ ok(xa['xl/worksheets/sheet1.xml'].includes('rightToLeft="1"'), 'xlsx rtl for ar'
 ok(P.fileName(t21, d21, 'en', 'docx').startsWith('Job-Description-Builder') || /^[\p{L}\p{N}-]+-\d{4}-\d{2}-\d{2}-v[\w.]+\.docx$/u.test(P.fileName(t21, d21, 'en', 'docx')), 'safe file name: ' + P.fileName(t21, d21, 'en', 'docx'));
 ok(!/[\\/:*?"<>|\s]/.test(P.fileName({ title: ['a/b:c', ''], curated: null }, { v: {}, meta: { version: '1' } }, 'en', 'docx')), 'file name sanitised');
 
+
+// Hiring (01) and onboarding (04) tools
+{
+  const wf = P.calc.workforce([{ dept: 'A', now: '10', needed: '12', avgCost: '300000' }, { dept: 'B', now: '5', needed: '4', avgCost: '100' }]);
+  eq([wf.now, wf.need, wf.gap, wf.cost], [15, 16, 2, 600000], 'workforce gap and cost (negative gaps not netted)');
+  eq(P.calc.roleScore({ rev: '5', urg: '4', risk: '4', diff: '3', cost: '3' }), 4.05, 'role score 4.05');
+  const rk = P.calc.ranking([{ role: 'X', rev: '5', urg: '4', risk: '4', diff: '3', cost: '3' }, { role: 'Y', rev: '3', urg: '3', risk: '3', diff: '2', cost: '4' }, { role: 'Z', rev: '3' }]);
+  eq([rk.list[0].rank, rk.list[1].rank, rk.list[2].rank, rk.close.diff], [1, 2, null, 1.1], 'ranking and closest call');
+  const sc = P.calc.schedule('2027-03-01', '1', [{ step: 'a', days: '7' }, { step: 'b', days: '14' }, { step: 'c', days: '14' }, { step: 'd', days: '7' }, { step: 'e', days: '5' }, { step: 'Day 1', days: '0' }]);
+  eq([sc.total, sc.begin, sc.steps[4].notice, sc.steps[5].finish], [77, '2026-12-14', true, '2027-03-01'], 'backward schedule with notice period');
+  const fn = P.calc.funnel({ hires: '1', weeks: '8', pReply: '30', pScreen: '50', pInterview: '50', pOffer: '25', pAccept: '80' });
+  eq([fn.stages[0].n, fn.stages[0].perWeek, fn.stages[4].n], [107, 14, 2], 'sourcing funnel');
+  eq(P.calc.funnel({ hires: '1', weeks: '8', pReply: '0', pScreen: '50', pInterview: '50', pOffer: '25', pAccept: '80' }), null, 'funnel rejects zero rate');
+  eq(P.date.addMonths('2027-01-31', 1), '2027-02-28', 'month-end clamp');
+  eq(P.date.addDays('2027-03-01', -7), '2027-02-22', 'addDays');
+  const d13 = P.newDraft(); d13.v = { role: 'R', startDate: '2027-03-01', noticeMonths: '1', probationMonths: '4', steps: [{ step: 'a', days: '5' }] };
+  ok(P.validate(P.getTool('01-3'), d13, 'en').errors.some(e => /3 months/.test(e.msg)), 'probation over 3 months rejected');
+  const d42 = P.newDraft(); d42.v = { role: 'R', startDate: '2027-03-01', location: 'Cairo', items: [{ item: 'Contract', stage: 'before', owner: 'HR', offset: '-7' }] };
+  ok(P.docText(P.getTool('04-2'), d42, 'en').includes('22 February 2027'), 'checklist due date from offset');
+  const d101 = P.newDraft(); d101.v = { periodLabel: 'X', minGroup: '3', measures: [{ measure: 'm' }] };
+  ok(P.validate(P.getTool('10-3'), d101, 'en').errors.some(e => e.key === 'minGroup'), 'group under 5 rejected');
+  for (const t of P.TOOLS.filter(x => x.curated)) for (const l of ['en', 'ar']) {
+    const d = P.newDraft(); let good = true;
+    try { P.docText(t, d, l); P.promptText(t, d, l); P.validate(t, d, l); if (t.curated.xlsx) P.buildXlsx(t.curated.xlsx(d.v, l, { status: 'Draft' }), l); } catch (e) { good = false; console.error(t.id, l, e.message); }
+    ok(good, 'curated tool survives empty input: ' + t.id + ' ' + l);
+  }
+  const x01 = await unzip(P.buildXlsx(P.getTool('04-2').curated.xlsx(d42.v, 'en', { status: 'Draft' }), 'en'));
+  ok(/\$B\$3\+D/.test(x01['xl/worksheets/sheet1.xml']), 'checklist due date is a formula');
+}
 // No AI service anywhere in shipped code
 const shipped = ['app', 'tools', 'search', 'export', 'supabase'].map(f => fs.readFileSync(path.join(root, f + '.js'), 'utf8')).join('\n');
 ok(!/api\.anthropic|api\.openai|openai\.com|generativelanguage|x-api-key|ANTHROPIC_API|embedding/i.test(shipped), 'no AI endpoint or key in shipped code');

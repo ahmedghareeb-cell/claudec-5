@@ -502,6 +502,398 @@
     catch (e) { return iso; }
   };
 
+  // ---------- Hiring plans (01) and onboarding (04): curated forms ----------
+  function dparse(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+  function dfmt(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function addDays(iso, n) { var t = dparse(iso); return isFinite(t) && isFinite(n) ? dfmt(t + n * 864e5) : ''; }
+  function addMonths(iso, n) {
+    var t = dparse(iso); if (!isFinite(t) || !isFinite(n)) return '';
+    var d = new Date(t), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n);
+    var dim = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(day, dim)); return dfmt(d.getTime());
+  }
+  function serial(iso) { var t = dparse(iso); return isFinite(t) ? t / 864e5 + 25569 : ''; }
+  PH.date = { addDays: addDays, addMonths: addMonths, parse: dparse };
+  function D(iso, l) { return iso ? PH.fmtDate(iso, l) : ''; }
+  function ceil0(x) { return Math.ceil(x - 1e-9); }
+  function nonEmpty(rows, k) { return (rows || []).filter(function (r) { return r[k] && String(r[k]).trim(); }); }
+  var OWNERS = [{ v: 'HR', l: ['HR', 'الموارد البشرية'] }, { v: 'IT', l: ['IT', 'تقنية المعلومات'] }, { v: 'Manager', l: ['Manager', 'المدير'] }, { v: 'Finance', l: ['Finance', 'المالية'] }, { v: 'Admin', l: ['Admin', 'الشؤون الإدارية'] }, { v: 'Buddy', l: ['Buddy', 'الزميل المرافق'] }, { v: 'HSE', l: ['HSE', 'السلامة والصحة'] }];
+  var STAGES = [{ v: 'before', l: ['Before day 1', 'قبل اليوم الأول'] }, { v: 'day1', l: ['Day 1', 'اليوم الأول'] }, { v: 'week1', l: ['Week 1', 'الأسبوع الأول'] }, { v: 'month1', l: ['Month 1', 'الشهر الأول'] }];
+  var DECISIONS = [{ v: 'now', l: ['Hire now', 'عيّن الآن'] }, { v: 'next', l: ['Hire next quarter', 'عيّن في الربع القادم'] }, { v: 'defer', l: ['Defer', 'أجّل'] }];
+  function dateF(key, en, ar, req, ex) { return F(key, en, ar, { type: 'date', required: !!req, example: ex ? [ex, ex] : null }); }
+  function rowErrs(rows, key, nameCol, otherCols, msg) {
+    var e = []; (rows || []).forEach(function (r, i) { if (!r[nameCol] && otherCols.some(function (c) { return r[c] !== '' && r[c] != null; })) e.push({ key: key, row: i, col: nameCol, msg: msg }); }); return e;
+  }
+  function numRange(rows, key, col, min, max, msg) {
+    var e = []; (rows || []).forEach(function (r, i) { var x = r[col]; if (x !== '' && x != null) { var n = num(x); if (!(n >= min && n <= max)) e.push({ key: key, row: i, col: col, msg: msg }); } }); return e;
+  }
+
+  // --- calculations ---
+  PH.calc.workforce = function (rows) {
+    var o = { n: 0, now: 0, need: 0, gap: 0, cost: 0 };
+    (rows || []).forEach(function (r) {
+      if (!r.dept) return; var a = num(r.now), b = num(r.needed), c = num(r.avgCost); if (!isFinite(a) || !isFinite(b)) return;
+      o.n++; o.now += a; o.need += b; var g = b - a; if (g > 0) { o.gap += g; if (isFinite(c)) o.cost += g * c; }
+    });
+    return o;
+  };
+  var RW = [30, 25, 20, 15, 10], RK = ['rev', 'urg', 'risk', 'diff', 'cost'];
+  PH.calc.roleScore = function (r) { var t = 0; for (var i = 0; i < 5; i++) { var s = num(r[RK[i]]); if (!isFinite(s)) return null; t += RW[i] * s; } return r2(t / 100); };
+  PH.calc.ranking = function (rows) {
+    var list = []; (rows || []).forEach(function (r, i) { if (r.role) { var t = PH.calc.roleScore(r); list.push({ i: i, total: t }); } });
+    list.forEach(function (a) { a.rank = a.total == null ? null : 1 + list.filter(function (b) { return b.total != null && b.total > a.total; }).length; });
+    var tots = list.filter(function (a) { return a.total != null; }).map(function (a) { return a.total; }).sort(function (a, b) { return b - a; });
+    var close = null; for (var k = 0; k + 1 < tots.length; k++) { var df = r2(tots[k] - tots[k + 1]); if (df > 0 && (close == null || df < close.diff)) close = { diff: df, hi: tots[k], lo: tots[k + 1] }; }
+    return { list: list, close: close };
+  };
+  PH.calc.schedule = function (start, noticeMonths, rows) {
+    var steps = (rows || []).filter(function (r) { return r.step; }).map(function (r) { return { step: r.step, owner: r.owner, days: num(r.days), risk: r.risk, notice: false }; });
+    var nm = num(noticeMonths); if (isFinite(nm) && nm > 0) steps.splice(Math.min(4, steps.length), 0, { step: '', owner: '', days: Math.round(nm * 30), risk: '', notice: true });
+    var after = 0, i; for (i = steps.length - 1; i >= 0; i--) { var d = isFinite(steps[i].days) ? steps[i].days : 0; steps[i].finish = start ? addDays(start, -after) : ''; steps[i].begin = start ? addDays(start, -(after + d)) : ''; after += d; }
+    return { steps: steps, total: after, begin: start ? addDays(start, -after) : '' };
+  };
+  PH.calc.funnel = function (v) {
+    var H = num(v.hires), wk = num(v.weeks), p = [v.pReply, v.pScreen, v.pInterview, v.pOffer, v.pAccept].map(num);
+    if (!(H > 0) || !(wk > 0) || p.some(function (x) { return !(x > 0 && x <= 100); })) return null;
+    var off = ceil0(H / (p[4] / 100)), itv = ceil0(off / (p[3] / 100)), scr = ceil0(itv / (p[2] / 100)), rep = ceil0(scr / (p[1] / 100)), con = ceil0(rep / (p[0] / 100));
+    var st = [['contacted', con], ['replied', rep], ['screened', scr], ['interviewed', itv], ['offered', off], ['hired', H]];
+    return { stages: st.map(function (s) { return { k: s[0], n: s[1], perWeek: ceil0(s[1] / wk) }; }), weeks: wk };
+  };
+  var FN = { contacted: ['Contacted', 'تم التواصل'], replied: ['Replied', 'ردّوا'], screened: ['Screened', 'خضعوا للفرز'], interviewed: ['Interviewed', 'أُجريت مقابلتهم'], offered: ['Offered', 'قُدّم لهم عرض'], hired: ['Hired', 'عُيّنوا'] };
+
+  // --- 01-1 Workforce plan ---
+  CUR['01-1'] = {
+    qualifier: function (v) { return v.fiscalYear; }, hasCalc: true,
+    fields: [
+      F('fiscalYear', 'Fiscal year', 'السنة المالية', { required: true, max: 20, example: ['2027', '2027'] }),
+      F('budgetCap', 'Budget cap (EGP per year)', 'سقف الميزانية (جنيه سنويًا)', { type: 'number', required: true, min: 0, max: 1e11, example: ['2400000', '2400000'] }),
+      F('attrition', 'Expected attrition (%)', 'معدل ترك العمل المتوقع (%)', { type: 'number', min: 0, max: 100, example: ['8', '8'] }),
+      F('volume', 'Expected tender and order volume', 'حجم المناقصات والطلبيات المتوقع', { type: 'textarea', max: 800, example: ['About 40 tenders, 12 expected orders', 'نحو 40 مناقصة و12 طلبية متوقعة'] }),
+      F('depts', 'Headcount by department', 'العدد حسب الإدارة', { type: 'rows', required: true, minRows: 1, maxRows: 12, columns: [
+        { key: 'dept', label: ['Department', 'الإدارة'], type: 'text', max: 80 }, { key: 'now', label: ['Now', 'الحالي'], type: 'number', min: 0, max: 100000 },
+        { key: 'needed', label: ['Needed', 'المطلوب'], type: 'number', min: 0, max: 100000 }, { key: 'driver', label: ['What drives the gap', 'سبب الفجوة'], type: 'text', max: 140 },
+        { key: 'avgCost', label: ['Cost per head (EGP/yr)', 'التكلفة للفرد (جنيه/سنة)'], type: 'number', min: 0, max: 1e8 }] })
+    ],
+    defaults: { depts: [{ dept: ['Sales & Tendering', 'المبيعات والمناقصات'] }, { dept: ['Procurement & Vendors', 'المشتريات والموردون'] }, { dept: ['Logistics & Customs', 'اللوجستيات والجمارك'] }, { dept: ['Finance & Collections', 'المالية والتحصيل'] }, { dept: ['Technical / Service', 'الفني / الخدمة'] }, { dept: ['HR & Admin', 'الموارد البشرية والإدارة'] }] },
+    example: { depts: [{ dept: ['Sales & Tendering', 'المبيعات والمناقصات'], now: '10', needed: '12', driver: ['Tender peak in Q2', 'ذروة المناقصات في الربع الثاني'], avgCost: '300000' }, { dept: ['Finance & Collections', 'المالية والتحصيل'], now: '5', needed: '6', driver: ['Collections backlog', 'تراكم التحصيلات'], avgCost: '240000' }] },
+    slotLabels: [['Fiscal year', 'السنة المالية'], ['Headcount table', 'جدول العدد'], ['Tender and order volume', 'حجم المناقصات والطلبيات'], ['Budget cap', 'سقف الميزانية'], ['Expected attrition', 'معدل ترك العمل']],
+    slots: function (v) {
+      var tbl = (v.depts || []).filter(function (r) { return r.dept; }).map(function (r) { return '- ' + r.dept + ': ' + (r.now || '?') + ' now, ' + (r.needed || '?') + ' needed'; }).join('\n');
+      return [v.fiscalYear, tbl, v.volume, v.budgetCap, v.attrition !== '' && v.attrition != null ? v.attrition + '%' : ''];
+    },
+    live: function (v, l) {
+      var t = B(l), c = PH.calc.workforce(v.depts), b = num(v.budgetCap); if (!c.n) return '';
+      return t('Gap: ' + c.gap + ' roles · cost to close: ' + c.cost.toLocaleString('en-US') + ' EGP/yr', 'الفجوة: ' + c.gap + ' وظيفة · تكلفة سدّها: ' + c.cost.toLocaleString('en-US') + ' جنيه/سنة') + (isFinite(b) ? (c.cost <= b ? ' ✓' : t(' (over budget by ' + (c.cost - b).toLocaleString('en-US') + ')', ' (تتجاوز الميزانية بـ ' + (c.cost - b).toLocaleString('en-US') + ')')) : '');
+    },
+    doc: function (v, l) {
+      var t = B(l), o = [], rows = (v.depts || []).filter(function (r) { return r.dept; }), c = PH.calc.workforce(rows);
+      o.push('# ' + t('Workforce plan', 'خطة القوى العاملة') + ' — ' + plain(v.fiscalYear));
+      var tbl = [[t('Department', 'الإدارة'), t('Now', 'الحالي'), t('Needed', 'المطلوب'), t('Gap', 'الفجوة'), t('Driver', 'السبب'), t('Cost (EGP/yr)', 'التكلفة (جنيه/سنة)')]];
+      rows.forEach(function (r) { var g = PH.calc.workforce([r]); var a = num(r.now), b = num(r.needed); tbl.push([r.dept, r.now, r.needed, isFinite(a) && isFinite(b) ? String(b - a) : '', r.driver, g.n ? String(g.cost) : '']); });
+      tbl.push([t('Total', 'الإجمالي'), String(c.now), String(c.need), String(c.need - c.now), '', String(c.cost)]);
+      o.push('## ' + t('Plan', 'الخطة'), tableLines(tbl));
+      var b = num(v.budgetCap);
+      o.push('## ' + t('Assumptions', 'الافتراضات'), bullets([t('Budget cap: ', 'سقف الميزانية: ') + (isFinite(b) ? b.toLocaleString('en-US') + ' EGP' : ''), v.attrition !== '' && v.attrition != null ? t('Expected attrition: ', 'ترك العمل المتوقع: ') + v.attrition + '%' : '', v.volume ? t('Volume: ', 'الحجم: ') + plain(v.volume) : '', t('Cost to close gaps = positive gap × cost per head. Negative gaps are not netted off.', 'تكلفة سد الفجوات = الفجوة الموجبة × تكلفة الفرد، ولا تُخصم الفجوات السالبة.')].filter(Boolean).join('\n')));
+      if (isFinite(b)) o.push(c.cost <= b ? t('Within the budget cap.', 'ضمن سقف الميزانية.') : t('Over the budget cap by ' + (c.cost - b).toLocaleString('en-US') + ' EGP. A management decision is needed.', 'تتجاوز سقف الميزانية بمقدار ' + (c.cost - b).toLocaleString('en-US') + ' جنيه. مطلوب قرار من الإدارة.'));
+      o.push(t('Flag gaps caused by tender peaks and consider fixed-term or outsourced cover for them. People decide.', 'ميّز الفجوات الناتجة عن ذروة المناقصات وفكّر في التغطية بعقود محددة المدة أو الاستعانة بمصادر خارجية. والقرار للأشخاص.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = [].concat(rowErrs(v.depts, 'depts', 'dept', ['now', 'needed', 'driver', 'avgCost'], t('Name the department for this row.', 'اذكر الإدارة في هذا الصف.')), numRange(v.depts, 'depts', 'now', 0, 100000, t('Enter 0 or more.', 'أدخل 0 أو أكثر.')), numRange(v.depts, 'depts', 'needed', 0, 100000, t('Enter 0 or more.', 'أدخل 0 أو أكثر.')), numRange(v.depts, 'depts', 'avgCost', 0, 1e8, t('Enter 0 or more.', 'أدخل 0 أو أكثر.')));
+      (v.depts || []).forEach(function (r, i) { if (r.dept && (r.now === '' || r.now == null || r.needed === '' || r.needed == null)) e.push({ key: 'depts', row: i, col: r.now === '' || r.now == null ? 'now' : 'needed', msg: t('Enter both the current and needed headcount.', 'أدخل العدد الحالي والمطلوب.') }); });
+      var w = [], c = PH.calc.workforce(v.depts), b = num(v.budgetCap); if (!e.length && c.gap > 0 && c.cost === 0) w.push(t('Add a cost per head to see the cost of closing the gaps.', 'أضف تكلفة الفرد لإظهار تكلفة سد الفجوات.'));
+      if (!e.length && isFinite(b) && c.cost > b) w.push(t('The cost of closing gaps exceeds the budget cap.', 'تكلفة سد الفجوات تتجاوز سقف الميزانية.'));
+      return { errors: e, warnings: w };
+    },
+    xlsx: function (v, l, meta) {
+      var t = B(l), rows = (v.depts || []).filter(function (r) { return r.dept; }), c = PH.calc.workforce(rows), R = [], b = num(v.budgetCap);
+      R.push([{ v: t('Workforce plan', 'خطة القوى العاملة') + ' — ' + (v.fiscalYear || ''), s: 'title' }]); R.push([{ v: t('Status: ', 'الحالة: ') + meta.status, s: 'note' }]); R.push([]);
+      R.push([t('Department', 'الإدارة'), t('Now', 'الحالي'), t('Needed', 'المطلوب'), t('Gap', 'الفجوة'), t('Driver', 'السبب'), t('Cost per head (EGP/yr)', 'التكلفة للفرد (جنيه/سنة)'), t('Cost to close (EGP/yr)', 'تكلفة السد (جنيه/سنة)')].map(function (h) { return { v: h, s: 'head' }; }));
+      var f = R.length + 1;
+      rows.forEach(function (r) {
+        var n = R.length + 1, a = num(r.now), bb = num(r.needed), g = isFinite(a) && isFinite(bb) ? bb - a : '', pc = num(r.avgCost);
+        R.push([{ v: r.dept, s: 'cell' }, { v: isFinite(a) ? a : '', s: 'cell' }, { v: isFinite(bb) ? bb : '', s: 'cell' }, { f: 'IF(OR(B' + n + '="",C' + n + '=""),"",C' + n + '-B' + n + ')', v: g, s: 'cell' }, { v: r.driver || '', s: 'cell' }, { v: isFinite(pc) ? pc : '', s: 'cell' },
+          { f: 'IF(OR(D' + n + '="",F' + n + '=""),"",MAX(D' + n + ',0)*F' + n + ')', v: g !== '' && isFinite(pc) ? Math.max(g, 0) * pc : '', s: 'cell' }]);
+      });
+      var la = R.length; R.push([]);
+      R.push([{ v: t('Totals', 'الإجماليات'), s: 'bold' }, { f: 'SUM(B' + f + ':B' + la + ')', v: c.now, s: 'bold' }, { f: 'SUM(C' + f + ':C' + la + ')', v: c.need, s: 'bold' }, { f: 'SUM(D' + f + ':D' + la + ')', v: c.need - c.now, s: 'bold' }, {}, {}, { f: 'SUM(G' + f + ':G' + la + ')', v: c.cost, s: 'bold' }]);
+      var tr = R.length; R.push([{ v: t('Budget cap (EGP/yr)', 'سقف الميزانية (جنيه/سنة)'), s: 'bold' }, { v: isFinite(b) ? b : '', s: 'cell' }]);
+      R.push([{ v: t('Within budget?', 'ضمن الميزانية؟'), s: 'bold' }, { f: 'IF(B' + (tr + 1) + '="","",IF(G' + tr + '<=B' + (tr + 1) + ',"Yes","No"))', v: isFinite(b) ? (c.cost <= b ? 'Yes' : 'No') : '', s: 'bold', t: 'str' }]);
+      R.push([]); R.push([{ v: t('Formulas: Gap = Needed − Now. Cost to close = max(Gap, 0) × cost per head.', 'المعادلات: الفجوة = المطلوب − الحالي. تكلفة السد = أكبر من (الفجوة، 0) × تكلفة الفرد.'), s: 'note' }]);
+      return [{ name: t('Workforce plan', 'خطة القوى العاملة'), rows: R, widths: [28, 10, 10, 10, 34, 20, 22] }];
+    }
+  };
+
+  // --- 01-2 Role prioritisation ---
+  CUR['01-2'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('roles', 'Open role requests (scores 1–5)', 'طلبات الوظائف المفتوحة (الدرجات 1–5)', { type: 'rows', required: true, minRows: 1, maxRows: 15, hint: ['Scale: 5 is best for the business. Revenue impact, urgency and risk: 5 = highest. Difficulty: 5 = hardest to fill. Cost: 5 = cheapest.', 'المقياس: 5 هو الأعلى أهمية. الأثر على الإيراد والاستعجال والمخاطر: 5 = الأعلى. الصعوبة: 5 = الأصعب في الملء. التكلفة: 5 = الأرخص.'], columns: [
+        { key: 'role', label: ['Role', 'الوظيفة'], type: 'text', max: 80 }, { key: 'dept', label: ['Department', 'الإدارة'], type: 'text', max: 80 }, { key: 'reason', label: ['Reason', 'السبب'], type: 'text', max: 140 },
+        { key: 'rev', label: ['Revenue impact (30%)', 'الأثر على الإيراد (30%)'], type: 'number', min: 1, max: 5 }, { key: 'urg', label: ['Urgency (25%)', 'الاستعجال (25%)'], type: 'number', min: 1, max: 5 },
+        { key: 'risk', label: ['Risk if empty (20%)', 'خطر الشغور (20%)'], type: 'number', min: 1, max: 5 }, { key: 'diff', label: ['Difficulty to fill (15%)', 'صعوبة الملء (15%)'], type: 'number', min: 1, max: 5 },
+        { key: 'cost', label: ['Cost (10%)', 'التكلفة (10%)'], type: 'number', min: 1, max: 5 }, { key: 'decision', label: ['Your decision', 'قرارك'], type: 'select', options: DECISIONS }] })
+    ],
+    example: { roles: [{ role: ['Tendering Engineer', 'مهندس مناقصات'], dept: ['Tendering', 'المناقصات'], reason: ['Tender peak', 'ذروة المناقصات'], rev: '5', urg: '4', risk: '4', diff: '3', cost: '3', decision: 'now' }, { role: ['Logistics Coordinator', 'منسق لوجستيات'], dept: ['Logistics', 'اللوجستيات'], reason: ['Customs backlog', 'تراكم الجمارك'], rev: '3', urg: '3', risk: '3', diff: '2', cost: '4', decision: 'next' }] },
+    slotLabels: [['Open roles', 'الوظائف المفتوحة']],
+    slots: function (v) { return [(v.roles || []).filter(function (r) { return r.role; }).map(function (r) { return '- ' + r.role + (r.dept ? ' (' + r.dept + ')' : '') + (r.reason ? ': ' + r.reason : ''); }).join('\n')]; },
+    live: function (v, l) { var t = B(l), rk = PH.calc.ranking(v.roles); if (!rk.list.length) return ''; return rk.close ? t('Closest call: totals ' + rk.close.hi + ' and ' + rk.close.lo + ' differ by only ' + rk.close.diff, 'أقرب حالتين: المجموعان ' + rk.close.hi + ' و' + rk.close.lo + ' يفصلهما ' + rk.close.diff + ' فقط') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], rows = v.roles || [], rk = PH.calc.ranking(rows);
+      o.push('# ' + t('Role prioritisation', 'ترتيب أولويات الوظائف'));
+      var sorted = rk.list.slice().sort(function (a, b) { return (a.rank == null ? 99 : a.rank) - (b.rank == null ? 99 : b.rank) || a.i - b.i; });
+      var tbl = [[t('Rank', 'الترتيب'), t('Role', 'الوظيفة'), t('Department', 'الإدارة'), t('Revenue 30%', 'الإيراد 30%'), t('Urgency 25%', 'الاستعجال 25%'), t('Risk 20%', 'المخاطر 20%'), t('Difficulty 15%', 'الصعوبة 15%'), t('Cost 10%', 'التكلفة 10%'), t('Total', 'المجموع'), t('Decision', 'القرار')]];
+      sorted.forEach(function (a) { var r = rows[a.i]; tbl.push([a.rank == null ? '' : String(a.rank), r.role, r.dept, r.rev, r.urg, r.risk, r.diff, r.cost, a.total == null ? '' : a.total.toFixed(2), opt(DECISIONS, r.decision, l)]); });
+      o.push('## ' + t('Scorecard (1–5)', 'بطاقة التقييم (1–5)'), tableLines(tbl));
+      o.push(t('Total = Σ(weight × score) ÷ 100. Weights: revenue 30%, urgency 25%, risk 20%, difficulty 15%, cost 10%. Decisions are made by people.', 'المجموع = مجموع (الوزن × الدرجة) ÷ 100. الأوزان: الإيراد 30٪ والاستعجال 25٪ والمخاطر 20٪ والصعوبة 15٪ والتكلفة 10٪. والقرارات يتخذها أشخاص.'));
+      if (rk.close) o.push(t('Closest call: the totals ' + rk.close.hi.toFixed(2) + ' and ' + rk.close.lo.toFixed(2) + ' differ by ' + rk.close.diff.toFixed(2) + ', so those ranks are the most sensitive to your scores.', 'أقرب حالتين: المجموعان ' + rk.close.hi.toFixed(2) + ' و' + rk.close.lo.toFixed(2) + ' يختلفان بمقدار ' + rk.close.diff.toFixed(2) + '، لذا فهذان الترتيبان الأكثر حساسية لدرجاتك.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.roles, 'roles', 'role', ['dept', 'reason', 'rev', 'urg', 'risk', 'diff', 'cost'], t('Name the role for this row.', 'اذكر الوظيفة في هذا الصف.')), w = [];
+      RK.forEach(function (k) { e = e.concat(numRange(v.roles, 'roles', k, 1, 5, t('Enter a score from 1 to 5.', 'أدخل درجة من 1 إلى 5.'))); });
+      if (!e.length && (v.roles || []).some(function (r) { return r.role && PH.calc.roleScore(r) == null; })) w.push(t('Some roles have missing scores, so they have no total or rank.', 'بعض الوظائف تنقصها درجات فلا مجموع ولا ترتيب لها.'));
+      return { errors: e, warnings: w };
+    },
+    xlsx: function (v, l, meta) {
+      var t = B(l), rows = (v.roles || []).filter(function (r) { return r.role; }), rk = PH.calc.ranking(v.roles), R = [];
+      R.push([{ v: t('Role prioritisation', 'ترتيب أولويات الوظائف'), s: 'title' }]); R.push([{ v: t('Status: ', 'الحالة: ') + meta.status, s: 'note' }]); R.push([]);
+      R.push([t('Role', 'الوظيفة'), t('Department', 'الإدارة'), t('Reason', 'السبب'), t('Revenue 30%', 'الإيراد 30%'), t('Urgency 25%', 'الاستعجال 25%'), t('Risk 20%', 'المخاطر 20%'), t('Difficulty 15%', 'الصعوبة 15%'), t('Cost 10%', 'التكلفة 10%'), t('Total', 'المجموع'), t('Rank', 'الترتيب'), t('Decision', 'القرار')].map(function (h) { return { v: h, s: 'head' }; }));
+      var f = R.length + 1, la = f + rows.length - 1;
+      rows.forEach(function (r) {
+        var n = R.length + 1, sc = PH.calc.roleScore(r), a = rk.list.filter(function (x) { return v.roles[x.i] === r; })[0];
+        function nv(k) { var x = num(r[k]); return { v: isFinite(x) ? x : '', s: 'cell' }; }
+        R.push([{ v: r.role, s: 'cell' }, { v: r.dept || '', s: 'cell' }, { v: r.reason || '', s: 'cell' }, nv('rev'), nv('urg'), nv('risk'), nv('diff'), nv('cost'),
+          { f: 'IF(COUNT(D' + n + ':H' + n + ')=5,(D' + n + '*30+E' + n + '*25+F' + n + '*20+G' + n + '*15+H' + n + '*10)/100,"")', v: sc == null ? '' : sc, s: 'cell' },
+          { f: 'IF(I' + n + '="","",RANK(I' + n + ',I$' + f + ':I$' + la + '))', v: a && a.rank != null ? a.rank : '', s: 'cell' }, { v: opt(DECISIONS, r.decision, l), s: 'cell' }]);
+      });
+      R.push([]); R.push([{ v: t('Formula: Total = (30×Revenue + 25×Urgency + 20×Risk + 15×Difficulty + 10×Cost) ÷ 100. Decisions are made by people.', 'المعادلة: المجموع = (30×الإيراد + 25×الاستعجال + 20×المخاطر + 15×الصعوبة + 10×التكلفة) ÷ 100. والقرارات يتخذها أشخاص.'), s: 'note' }]);
+      return [{ name: t('Role scorecard', 'بطاقة الوظائف'), rows: R, widths: [26, 20, 28, 12, 12, 12, 12, 10, 10, 8, 20] }];
+    }
+  };
+
+  // --- 01-3 Hiring timeline ---
+  CUR['01-3'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      dateF('startDate', 'Target start date', 'تاريخ البدء المستهدف', true, '2027-03-01'),
+      F('noticeMonths', 'Notice period the candidate may owe (months)', 'فترة الإخطار المحتملة للمرشح (بالأشهر)', { type: 'number', required: true, min: 0, max: 6, example: ['1', '1'] }),
+      F('probationMonths', 'Probation length (months, maximum 3)', 'مدة فترة الاختبار (بالأشهر، حد أقصى 3)', { type: 'number', required: true, min: 1, max: 3, example: ['3', '3'] }),
+      F('steps', 'Steps (the notice period is added after step 4)', 'الخطوات (تُضاف فترة الإخطار بعد الخطوة 4)', { type: 'rows', required: true, minRows: 1, maxRows: 12, columns: [
+        { key: 'step', label: ['Step', 'الخطوة'], type: 'text', max: 100 }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'text', max: 60 }, { key: 'days', label: ['Days needed', 'الأيام المطلوبة'], type: 'number', min: 0, max: 365 }, { key: 'risk', label: ['Risk', 'المخاطرة'], type: 'text', max: 140 }] })
+    ],
+    defaults: { steps: [
+      { step: ['Approval & budget', 'الاعتماد والميزانية'], owner: ['HR + Finance', 'الموارد البشرية + المالية'], days: '7' }, { step: ['Posting & sourcing', 'النشر والاستقطاب'], owner: ['HR', 'الموارد البشرية'], days: '14' },
+      { step: ['Screening & interviews', 'الفرز والمقابلات'], owner: ['Manager + HR', 'المدير + الموارد البشرية'], days: '14' }, { step: ['Decision & offer', 'القرار والعرض'], owner: ['Manager', 'المدير'], days: '7' },
+      { step: ['Insurance registration & contract', 'التسجيل التأميني والعقد'], owner: ['HR', 'الموارد البشرية'], days: '5' }, { step: ['Day 1', 'اليوم الأول'], owner: ['Manager', 'المدير'], days: '0' }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Target start date', 'تاريخ البدء المستهدف'], ['Notice period (months)', 'فترة الإخطار (بالأشهر)']],
+    slots: function (v, l) { return [v.role, D(v.startDate, l), v.noticeMonths]; },
+    live: function (v, l) { var t = B(l), s = PH.calc.schedule(v.startDate, v.noticeMonths, v.steps); return v.startDate && s.steps.length ? t('Start the process by ' + D(v.startDate && s.begin, 'en') + ' (' + s.total + ' days before day 1)', 'ابدأ العملية بحلول ' + D(s.begin, 'ar') + ' (قبل اليوم الأول بـ ' + s.total + ' يومًا)') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], s = PH.calc.schedule(v.startDate, v.noticeMonths, v.steps);
+      o.push('# ' + t('Hiring timeline', 'الجدول الزمني للتوظيف') + ' — ' + plain(v.role));
+      var tbl = [[t('Step', 'الخطوة'), t('Owner', 'المسؤول'), t('Days', 'الأيام'), t('Latest start', 'آخر موعد للبدء'), t('Latest finish', 'آخر موعد للانتهاء'), t('Risk', 'المخاطرة')]];
+      s.steps.forEach(function (x) { tbl.push([x.notice ? t('Candidate notice period', 'فترة إخطار المرشح') : x.step, x.owner, isFinite(x.days) ? String(x.days) : '', D(x.begin, l), D(x.finish, l), x.risk]); });
+      o.push('## ' + t('Backward plan', 'الخطة العكسية'), tableLines(tbl));
+      o.push(bullets([t('Target start: ', 'تاريخ البدء المستهدف: ') + D(v.startDate, l), t('Start the process by: ', 'ابدأ العملية بحلول: ') + D(s.begin, l) + ' (' + s.total + t(' days', ' يومًا') + ')',
+        t('Probation decision date: ', 'تاريخ قرار فترة الاختبار: ') + D(addMonths(v.startDate, num(v.probationMonths)), l) + t(' (probation cannot exceed 3 months)', ' (لا تتجاوز فترة الاختبار 3 أشهر)')].join('\n')));
+      var big = s.steps.filter(function (x) { return isFinite(x.days); }).sort(function (a, b) { return b.days - a.days; })[0];
+      if (big) o.push(t('Longest step: ' + (big.notice ? 'candidate notice period' : big.step) + ' (' + big.days + ' days). Durations are your planning assumptions.', 'أطول خطوة: ' + (big.notice ? 'فترة إخطار المرشح' : big.step) + ' (' + big.days + ' يومًا). المدد افتراضات تخطيط من عندك.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.steps, 'steps', 'step', ['owner', 'days', 'risk'], t('Name the step for this row.', 'اذكر الخطوة في هذا الصف.')).concat(numRange(v.steps, 'steps', 'days', 0, 365, t('Enter days from 0 to 365.', 'أدخل أيامًا من 0 إلى 365.'))), w = [];
+      if (v.startDate && !isFinite(dparse(v.startDate))) e.push({ key: 'startDate', msg: t('Enter a valid date.', 'أدخل تاريخًا صحيحًا.') });
+      var pm = num(v.probationMonths); if (v.probationMonths !== '' && v.probationMonths != null && pm > 3) e.push({ key: 'probationMonths', msg: t('Probation cannot exceed 3 months.', 'لا يجوز أن تتجاوز فترة الاختبار 3 أشهر.') });
+      if (!e.length && v.startDate) { var s = PH.calc.schedule(v.startDate, v.noticeMonths, v.steps); if (s.begin && s.begin < dfmt(Date.now())) w.push(t('The process would need to have started on ' + D(s.begin, 'en') + ', which has passed. Move the start date or shorten steps.', 'كان يجب أن تبدأ العملية في ' + D(s.begin, 'ar') + ' وقد مضى. أخّر تاريخ البدء أو اختصر الخطوات.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  // --- 01-4 Sourcing plan ---
+  CUR['01-4'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('city', 'City', 'المدينة', { required: true, max: 60, example: ['Cairo', 'القاهرة'] }),
+      F('weeks', 'Weeks to fill the role', 'عدد أسابيع ملء الوظيفة', { type: 'number', required: true, min: 1, max: 52, example: ['8', '8'] }),
+      F('hires', 'Number of hires', 'عدد من سيُعيَّنون', { type: 'number', required: true, min: 1, max: 100, example: ['1', '1'] }),
+      F('pReply', 'Contacted who reply (%)', 'نسبة من يردّون من المتواصَل معهم (%)', { type: 'number', required: true, min: 1, max: 100, hint: ['Your own planning assumptions. Use past data if you have it.', 'افتراضات تخطيطية من عندك. استخدم بيانات سابقة إن وُجدت.'], example: ['30', '30'] }),
+      F('pScreen', 'Replied who are screened (%)', 'نسبة من يُفرزون من الذين ردّوا (%)', { type: 'number', required: true, min: 1, max: 100, example: ['50', '50'] }),
+      F('pInterview', 'Screened who are interviewed (%)', 'نسبة من تُجرى مقابلتهم من المفروزين (%)', { type: 'number', required: true, min: 1, max: 100, example: ['50', '50'] }),
+      F('pOffer', 'Interviewed who get an offer (%)', 'نسبة من يُعرض عليهم من المقابَلين (%)', { type: 'number', required: true, min: 1, max: 100, example: ['25', '25'] }),
+      F('pAccept', 'Offers that are accepted (%)', 'نسبة قبول العروض (%)', { type: 'number', required: true, min: 1, max: 100, example: ['80', '80'] }),
+      F('channels', 'Channels', 'القنوات', { type: 'rows', minRows: 1, maxRows: 10, columns: [{ key: 'channel', label: ['Channel', 'القناة'], type: 'text', max: 80 }, { key: 'why', label: ['Why it fits', 'سبب ملاءمتها'], type: 'text', max: 140 }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'text', max: 60 }, { key: 'target', label: ['Contacts / week', 'جهات التواصل / أسبوع'], type: 'number', min: 0, max: 10000 }] })
+    ],
+    defaults: { channels: [{ channel: ['Job boards (Wuzzuf)', 'مواقع التوظيف (وزّف)'] }, { channel: ['LinkedIn search', 'البحث في لينكدإن'] }, { channel: ['Employee & vendor referrals', 'ترشيحات الموظفين والموردين'] }, { channel: ['Universities & events', 'الجامعات والفعاليات'] }, { channel: ['Past applicants', 'المتقدمون السابقون'] }] },
+    slotLabels: [['Role', 'الوظيفة'], ['City', 'المدينة'], ['Weeks', 'الأسابيع']],
+    slots: function (v) { return [v.role, v.city, v.weeks]; },
+    live: function (v, l) { var t = B(l), f = PH.calc.funnel(v); if (!f) return ''; var c = f.stages[0]; return t('Contact ' + c.n + ' people (' + c.perWeek + ' per week) to make ' + v.hires + ' hire(s)', 'تواصل مع ' + c.n + ' شخصًا (' + c.perWeek + ' أسبوعيًا) لتعيين ' + v.hires); },
+    doc: function (v, l) {
+      var t = B(l), o = [], f = PH.calc.funnel(v), rows = (v.channels || []).filter(function (r) { return r.channel; });
+      o.push('# ' + t('Sourcing plan', 'خطة الاستقطاب') + ' — ' + plain(v.role) + (v.city ? ' · ' + plain(v.city) : ''));
+      var tbl = [[t('Channel', 'القناة'), t('Why it fits', 'سبب الملاءمة'), t('Owner', 'المسؤول'), t('Contacts / week', 'جهات التواصل / أسبوع')]];
+      rows.forEach(function (r) { tbl.push([r.channel, r.why, r.owner, r.target]); });
+      if (tbl.length > 1) o.push('## ' + t('Channels', 'القنوات'), tableLines(tbl));
+      if (f) {
+        var ft = [[t('Stage', 'المرحلة'), t('Total needed', 'الإجمالي المطلوب'), t('Per week', 'أسبوعيًا')]];
+        f.stages.forEach(function (s) { ft.push([T2(FN[s.k], l), String(s.n), s.k === 'hired' ? '' : String(s.perWeek)]); });
+        o.push('## ' + t('Weekly funnel for ' + f.weeks + ' weeks', 'قمع أسبوعي لمدة ' + f.weeks + ' أسبوعًا'), tableLines(ft));
+        o.push(t('Assumed rates: reply ' + v.pReply + '%, screened ' + v.pScreen + '%, interviewed ' + v.pInterview + '%, offer ' + v.pOffer + '%, accept ' + v.pAccept + '%. Each stage count is the next stage divided by its rate, rounded up.', 'النسب المفترضة: الرد ' + v.pReply + '٪ والفرز ' + v.pScreen + '٪ والمقابلة ' + v.pInterview + '٪ والعرض ' + v.pOffer + '٪ والقبول ' + v.pAccept + '٪. عدد كل مرحلة = عدد المرحلة التالية ÷ نسبتها مقرَّبًا للأعلى.'));
+        var sum = rows.reduce(function (a, r) { var x = num(r.target); return a + (isFinite(x) ? x : 0); }, 0);
+        if (sum && sum < f.stages[0].perWeek) o.push(t('Channel targets total ' + sum + ' contacts per week, below the ' + f.stages[0].perWeek + ' needed.', 'مجموع أهداف القنوات ' + sum + ' أسبوعيًا وهو أقل من ' + f.stages[0].perWeek + ' المطلوبة.'));
+      }
+      return o.join('\n\n');
+    },
+    validate: function (v, l) { var t = B(l); return { errors: numRange(v.channels, 'channels', 'target', 0, 10000, t('Enter 0 or more.', 'أدخل 0 أو أكثر.')), warnings: [] }; }
+  };
+  function T2(pair, l) { return pair[l === 'ar' ? 1 : 0]; }
+
+  // --- 04-1 30-60-90 plan ---
+  CUR['04-1'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('hireRef', 'New hire reference (a code, not a name)', 'مرجع الموظف الجديد (رمز وليس اسمًا)', { max: 40 }),
+      dateF('startDate', 'Start date', 'تاريخ البدء', true, '2027-03-01'),
+      F('managerRole', 'Reports to (role)', 'يتبع (الوظيفة)', { required: true, max: 80, example: ['Tendering Manager', 'مدير المناقصات'] }),
+      F('probationMonths', 'Probation length (months, maximum 3)', 'مدة فترة الاختبار (بالأشهر، حد أقصى 3)', { type: 'number', required: true, min: 1, max: 3, example: ['3', '3'] }),
+      F('criteria', 'Success criteria for the 90 days', 'معايير النجاح لأول 90 يومًا', { type: 'textarea', required: true, max: 800, example: ['Submits offers without supervision; on-time submission 90%', 'يقدّم العروض دون إشراف؛ التسليم في الموعد 90٪'] }),
+      F('goals30', 'Days 1–30 · Learn: goals and activities', 'الأيام 1–30 · التعلم: الأهداف والأنشطة', { type: 'textarea', max: 800 }),
+      F('goals60', 'Days 31–60 · Contribute: goals and deliverables', 'الأيام 31–60 · المساهمة: الأهداف والمخرجات', { type: 'textarea', max: 800 }),
+      F('goals90', 'Days 61–90 · Own: goals and measures', 'الأيام 61–90 · الملكية: الأهداف والمقاييس', { type: 'textarea', max: 800 }),
+      F('evidence', 'Evidence the manager will use at probation review', 'الأدلة التي سيعتمد عليها المدير في مراجعة الاختبار', { type: 'textarea', max: 600 })
+    ],
+    slotLabels: [['Role', 'الوظيفة'], ['Start date', 'تاريخ البدء'], ['Reports to', 'يتبع'], ['Success criteria', 'معايير النجاح']],
+    slots: function (v, l) { return [v.role, D(v.startDate, l), v.managerRole, v.criteria]; },
+    live: function (v, l) { var t = B(l); return v.startDate ? t('Check-ins: ' + D(addDays(v.startDate, 30), 'en') + ' · ' + D(addDays(v.startDate, 60), 'en') + ' · ' + D(addDays(v.startDate, 90), 'en'), 'اللقاءات: ' + D(addDays(v.startDate, 30), 'ar') + ' · ' + D(addDays(v.startDate, 60), 'ar') + ' · ' + D(addDays(v.startDate, 90), 'ar')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], s = v.startDate;
+      o.push('# ' + t('30-60-90 day plan', 'خطة 30-60-90 يومًا') + ' — ' + plain(v.role));
+      o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Start date', 'تاريخ البدء'), D(s, l)], [t('Reports to', 'يتبع'), v.managerRole || ''], [t('Day 30 check-in', 'لقاء اليوم 30'), D(addDays(s, 30), l)], [t('Day 60 check-in', 'لقاء اليوم 60'), D(addDays(s, 60), l)], [t('Day 90 review', 'مراجعة اليوم 90'), D(addDays(s, 90), l)], [t('Probation review date', 'تاريخ مراجعة فترة الاختبار'), D(addMonths(s, num(v.probationMonths)), l)]].filter(function (r) { return r[1] || r[0] === 'Item' || r[0] === 'البند'; })));
+      [['goals30', 'Days 1–30 · Learn', 'الأيام 1–30 · التعلم'], ['goals60', 'Days 31–60 · Contribute', 'الأيام 31–60 · المساهمة'], ['goals90', 'Days 61–90 · Own', 'الأيام 61–90 · الملكية']].forEach(function (p) { o.push('## ' + t(p[1], p[2]), v[p[0]] ? bullets(v[p[0]]) : t('[Complete this period]', '[أكمل هذه الفترة]')); });
+      if (v.criteria) o.push('## ' + t('Success criteria', 'معايير النجاح'), plain(v.criteria));
+      if (v.evidence) o.push('## ' + t('Evidence for the probation review', 'أدلة مراجعة فترة الاختبار'), bullets(v.evidence));
+      o.push(t('Probation cannot exceed 3 months. This plan supports the review; the decision is made by people.', 'لا تتجاوز فترة الاختبار 3 أشهر. تدعم هذه الخطة المراجعة، والقرار يتخذه أشخاص.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = []; var pm = num(v.probationMonths);
+      if (v.probationMonths !== '' && v.probationMonths != null && pm > 3) e.push({ key: 'probationMonths', msg: t('Probation cannot exceed 3 months.', 'لا يجوز أن تتجاوز فترة الاختبار 3 أشهر.') });
+      if (v.startDate && !isFinite(dparse(v.startDate))) e.push({ key: 'startDate', msg: t('Enter a valid date.', 'أدخل تاريخًا صحيحًا.') });
+      return { errors: e, warnings: [] };
+    }
+  };
+
+  // --- 04-2 Onboarding checklist ---
+  CUR['04-2'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('hireRef', 'New hire reference (a code, not a name)', 'مرجع الموظف الجديد (رمز وليس اسمًا)', { max: 40 }),
+      dateF('startDate', 'Start date', 'تاريخ البدء', true, '2027-03-01'),
+      F('location', 'Location', 'الموقع', { required: true, max: 80, example: ['Cairo office', 'مكتب القاهرة'] }),
+      F('items', 'Checklist items (due = start date + offset days)', 'بنود القائمة (الاستحقاق = تاريخ البدء + عدد الأيام)', { type: 'rows', required: true, minRows: 1, maxRows: 30, columns: [
+        { key: 'item', label: ['Item', 'البند'], type: 'text', max: 140 }, { key: 'stage', label: ['Stage', 'المرحلة'], type: 'select', options: STAGES }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'select', options: OWNERS }, { key: 'offset', label: ['Offset (days from start)', 'الإزاحة (أيام من البدء)'], type: 'number', min: -120, max: 365 }] }),
+      F('feel', '"Day 1 should feel like" (for the manager)', '"يجب أن يشعر اليوم الأول بأنه" (للمدير)', { type: 'textarea', max: 600 })
+    ],
+    defaults: { items: [
+      { item: ['Contract signed (4 copies)', 'توقيع العقد (4 نسخ)'], stage: 'before', owner: 'HR', offset: '-7' }, { item: ['Insurance registration', 'التسجيل التأميني'], stage: 'before', owner: 'HR', offset: '-3' },
+      { item: ['Laptop, email, Odoo access', 'حاسوب وبريد وصلاحيات أودو'], stage: 'before', owner: 'IT', offset: '-2' }, { item: ['Welcome and office tour', 'الترحيب وجولة المكتب'], stage: 'day1', owner: 'Manager', offset: '0' },
+      { item: ['Policies read and signed', 'قراءة السياسات والتوقيع عليها'], stage: 'day1', owner: 'HR', offset: '0' }, { item: ['Safety induction', 'توعية السلامة'], stage: 'week1', owner: 'HSE', offset: '5' },
+      { item: ['Meet key stakeholders', 'لقاء أصحاب المصلحة'], stage: 'week1', owner: 'Manager', offset: '5' }, { item: ['30-day check-in', 'لقاء اليوم 30'], stage: 'month1', owner: 'Manager', offset: '30' }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Start date', 'تاريخ البدء'], ['Location', 'الموقع']],
+    slots: function (v, l) { return [v.role, D(v.startDate, l), v.location]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.items, 'item').length; return n ? t(n + ' item(s) · due dates are calculated from the start date', n + ' بند · تُحسب تواريخ الاستحقاق من تاريخ البدء') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], items = nonEmpty(v.items, 'item');
+      o.push('# ' + t('Onboarding checklist', 'قائمة تحقق التهيئة') + ' — ' + plain(v.role));
+      o.push(t('Start date: ', 'تاريخ البدء: ') + D(v.startDate, l) + (v.location ? ' · ' + plain(v.location) : '') + (v.hireRef ? ' · ' + plain(v.hireRef) : ''));
+      STAGES.forEach(function (st) {
+        var rows = items.filter(function (r) { return (r.stage || 'before') === st.v; }).sort(function (a, b) { return (num(a.offset) || 0) - (num(b.offset) || 0); });
+        if (!rows.length) return;
+        var tbl = [[t('Done', 'تم'), t('Item', 'البند'), t('Owner', 'المسؤول'), t('Due', 'الاستحقاق')]];
+        rows.forEach(function (r) { tbl.push(['☐', r.item, opt(OWNERS, r.owner, l), D(addDays(v.startDate, num(r.offset)), l)]); });
+        o.push('## ' + T2(st.l, l), tableLines(tbl));
+      });
+      if (v.feel) o.push('## ' + t('Day 1 should feel like', 'يجب أن يشعر اليوم الأول بأنه'), plain(v.feel));
+      o.push(t('Collect only the personal documents that are needed.', 'اجمع فقط المستندات الشخصية اللازمة.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.items, 'items', 'item', ['owner', 'offset'], t('Describe the item for this row.', 'صِف البند في هذا الصف.')).concat(numRange(v.items, 'items', 'offset', -120, 365, t('Enter days from -120 to 365.', 'أدخل أيامًا من -120 إلى 365.')));
+      if (v.startDate && !isFinite(dparse(v.startDate))) e.push({ key: 'startDate', msg: t('Enter a valid date.', 'أدخل تاريخًا صحيحًا.') });
+      return { errors: e, warnings: [] };
+    },
+    xlsx: function (v, l, meta) {
+      var t = B(l), items = nonEmpty(v.items, 'item'), R = [];
+      R.push([{ v: t('Onboarding checklist', 'قائمة تحقق التهيئة') + ' — ' + (v.role || ''), s: 'title' }]); R.push([{ v: t('Status: ', 'الحالة: ') + meta.status, s: 'note' }]);
+      R.push([{ v: t('Start date', 'تاريخ البدء'), s: 'bold' }, { v: serial(v.startDate), s: 'date' }]); R.push([]);
+      R.push([t('Stage', 'المرحلة'), t('Item', 'البند'), t('Owner', 'المسؤول'), t('Offset (days)', 'الإزاحة (أيام)'), t('Due date', 'تاريخ الاستحقاق'), t('Done', 'تم')].map(function (h) { return { v: h, s: 'head' }; }));
+      items.forEach(function (r) { var n = R.length + 1, o = num(r.offset); R.push([{ v: opt(STAGES, r.stage || 'before', l), s: 'cell' }, { v: r.item, s: 'cell' }, { v: opt(OWNERS, r.owner, l), s: 'cell' }, { v: isFinite(o) ? o : '', s: 'cell' }, { f: 'IF(OR($B$3="",D' + n + '=""),"",$B$3+D' + n + ')', v: v.startDate && isFinite(o) ? serial(addDays(v.startDate, o)) : '', s: 'date' }, { v: '', s: 'cell' }]); });
+      R.push([]); R.push([{ v: t('Formula: Due date = start date + offset days.', 'المعادلة: تاريخ الاستحقاق = تاريخ البدء + عدد الأيام.'), s: 'note' }]);
+      return [{ name: t('Checklist', 'القائمة'), rows: R, widths: [16, 44, 18, 14, 16, 8] }];
+    }
+  };
+
+  // --- 04-3 Stakeholder map ---
+  CUR['04-3'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('people', 'People and teams to meet (aim for 8 to 12)', 'الأشخاص والفرق للقائهم (المستهدف من 8 إلى 12)', { type: 'rows', required: true, minRows: 1, maxRows: 14, columns: [
+        { key: 'who', label: ['Person / team', 'الشخص / الفريق'], type: 'text', max: 100 }, { key: 'why', label: ['Why meet', 'لماذا اللقاء'], type: 'text', max: 160 }, { key: 'questions', label: ['3 questions to ask', '3 أسئلة للطرح'], type: 'text', max: 300 },
+        { key: 'share', label: ['What they should share', 'ما سيشاركونه'], type: 'text', max: 160 }, { key: 'week', label: ['Week (1–4)', 'الأسبوع (1–4)'], type: 'number', min: 1, max: 4 }] }),
+      F('intro', 'Introduction email from the manager (optional)', 'رسالة تقديم من المدير (اختياري)', { type: 'textarea', max: 800 })
+    ],
+    defaults: { people: [{ who: ['Direct manager', 'المدير المباشر'], week: '1' }, { who: ['Tendering', 'المناقصات'], week: '1' }, { who: ['HR', 'الموارد البشرية'], week: '1' }, { who: ['Procurement & vendors', 'المشتريات والموردون'], week: '2' }, { who: ['Logistics & customs', 'اللوجستيات والجمارك'], week: '2' }, { who: ['Technical team', 'الفريق الفني'], week: '2' }, { who: ['Finance & collections', 'المالية والتحصيل'], week: '3' }, { who: ['Top management', 'الإدارة العليا'], week: '4' }] },
+    slotLabels: [['Role', 'الوظيفة']], slots: function (v) { return [v.role]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.people, 'who').length; return n ? t(n + ' meeting(s) planned' + (n < 8 || n > 12 ? ' (aim for 8 to 12)' : ' ✓'), n + ' لقاء مخطط' + (n < 8 || n > 12 ? ' (المستهدف من 8 إلى 12)' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], rows = nonEmpty(v.people, 'who').sort(function (a, b) { return (num(a.week) || 9) - (num(b.week) || 9); });
+      o.push('# ' + t('Stakeholder map', 'خريطة أصحاب المصلحة') + ' — ' + plain(v.role));
+      var tbl = [[t('Person / team', 'الشخص / الفريق'), t('Why meet', 'لماذا اللقاء'), t('3 questions', '3 أسئلة'), t('What they share', 'ما سيشاركونه'), t('Week', 'الأسبوع'), t('Done', 'تم')]];
+      rows.forEach(function (r) { tbl.push([r.who, r.why, r.questions, r.share, r.week, '☐']); });
+      o.push(tableLines(tbl));
+      if (v.intro) o.push('## ' + t('Introduction email', 'رسالة التقديم'), plain(v.intro));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.people, 'people', 'who', ['why', 'questions', 'share', 'week'], t('Name the person or team for this row.', 'اذكر الشخص أو الفريق في هذا الصف.')).concat(numRange(v.people, 'people', 'week', 1, 4, t('Enter a week from 1 to 4.', 'أدخل أسبوعًا من 1 إلى 4.'))), w = [];
+      var n = nonEmpty(v.people, 'who').length; if (!e.length && n && (n < 8 || n > 12)) w.push(t('You have ' + n + ' meetings. The plan aims for 8 to 12 in the first 30 days.', 'لديك ' + n + ' لقاءات والخطة تستهدف من 8 إلى 12 في أول 30 يومًا.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
+  // --- 04-4 Welcome guide ---
+  CUR['04-4'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('facts', 'Company facts (departments, office, systems, benefits)', 'معلومات الشركة (الإدارات والمكتب والأنظمة والمزايا)', { type: 'textarea', required: true, max: 1500, example: ['Power House supplies industrial equipment to oil and gas clients. Main office: Cairo.', 'تورّد باور هاوس معدات صناعية لعملاء النفط والغاز. المقر الرئيسي: القاهرة.'] }),
+      F('org', 'How we are organised', 'كيف نتنظم', { type: 'textarea', max: 800 }),
+      F('glossary', 'Glossary (aim for 25 terms)', 'المسرد (المستهدف 25 مصطلحًا)', { type: 'rows', minRows: 1, maxRows: 40, columns: [{ key: 'term', label: ['Term', 'المصطلح'], type: 'text', max: 40 }, { key: 'meaning', label: ['Plain meaning', 'المعنى المبسط'], type: 'text', max: 200 }] }),
+      F('firstWeek', 'Your first week', 'أسبوعك الأول', { type: 'textarea', max: 800 }), F('whoToAsk', 'Who to ask for what', 'من تسأل عن ماذا', { type: 'textarea', max: 800 }),
+      F('systems', 'Systems and logins', 'الأنظمة وبيانات الدخول', { type: 'textarea', max: 600 }), F('hours', 'Working hours and leave', 'ساعات العمل والإجازات', { type: 'textarea', max: 600 }),
+      F('safety', 'Safety basics', 'أساسيات السلامة', { type: 'textarea', max: 600 }), F('wrong', 'If something goes wrong', 'إذا حدث خطأ ما', { type: 'textarea', max: 600 })
+    ],
+    defaults: { glossary: [{ term: 'RFQ', meaning: ['Request for quotation from a client', 'طلب عرض أسعار من عميل'] }, { term: 'BOQ', meaning: ['Bill of quantities', 'جدول الكميات'] }, { term: ['Principal', 'الشركة الأم'], meaning: ['The manufacturer we represent', 'المصنّع الذي نمثله'] }, { term: ['Vendor', 'مورد'], meaning: ['A company we buy from', 'شركة نشتري منها'] }, { term: 'Incoterms', meaning: ['Standard delivery terms', 'شروط التسليم القياسية'] }, { term: 'TBE', meaning: ['Technical bid evaluation', 'تقييم العروض الفنية'] }, { term: 'CBE', meaning: ['Commercial bid evaluation', 'تقييم العروض التجارية'] }, { term: 'PO', meaning: ['Purchase order', 'أمر شراء'] }, { term: 'LC', meaning: ['Letter of credit', 'خطاب اعتماد'] }] },
+    slotLabels: [['Company facts', 'معلومات الشركة']],
+    slots: function (v) { return [[v.facts, v.org, v.systems, v.hours].filter(Boolean).join('\n')]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.glossary, 'term').length; return t(n + ' of 25 glossary terms', n + ' من 25 مصطلحًا في المسرد'); },
+    doc: function (v, l) {
+      var t = B(l), o = [], g = nonEmpty(v.glossary, 'term');
+      function sec(n, en, ar, val) { o.push('## ' + n + '. ' + t(en, ar), val ? plain(val) : t('[Complete this section]', '[أكمل هذا القسم]')); }
+      o.push('# ' + t('Welcome guide', 'دليل الترحيب'));
+      sec(1, 'Who we are', 'من نحن', v.facts); sec(2, 'How we are organised', 'كيف نتنظم', v.org);
+      var tbl = [[t('Term', 'المصطلح'), t('Plain meaning', 'المعنى المبسط')]]; g.forEach(function (r) { tbl.push([r.term, r.meaning]); });
+      o.push('## 3. ' + t('Glossary', 'المسرد'), g.length ? tableLines(tbl) : t('[Complete this section]', '[أكمل هذا القسم]'));
+      sec(4, 'Your first week', 'أسبوعك الأول', v.firstWeek); sec(5, 'Who to ask for what', 'من تسأل عن ماذا', v.whoToAsk); sec(6, 'Systems and logins', 'الأنظمة وبيانات الدخول', v.systems);
+      sec(7, 'Working hours and leave', 'ساعات العمل والإجازات', v.hours); sec(8, 'Safety basics', 'أساسيات السلامة', v.safety); sec(9, 'If something goes wrong', 'إذا حدث خطأ ما', v.wrong);
+      return o.join('\n\n');
+    },
+    validate: function (v, l) { var t = B(l), n = nonEmpty(v.glossary, 'term').length, w = []; if (n && n < 25) w.push(t('The glossary has ' + n + ' terms. The guide aims for 25.', 'يحتوي المسرد على ' + n + ' مصطلحًا والدليل يستهدف 25.')); return { errors: rowErrs(v.glossary, 'glossary', 'term', ['meaning'], t('Enter the term for this row.', 'أدخل المصطلح في هذا الصف.')), warnings: w }; }
+  };
+
   // ---------- Generic tools (placeholder-driven forms) ----------
   function mkField(rawEn, rawAr, key) {
     var le = splitLabel(rawEn, false), la = splitLabel(rawAr || rawEn, true);
