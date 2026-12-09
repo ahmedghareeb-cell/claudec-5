@@ -1,0 +1,12 @@
+{
+  "name": "Power House HR Toolkit",
+  "short_name": "HR Toolkit",
+  "description": "Bilingual HR prompts, templates and worked examples with Egyptian labour-law checkpoints.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF6EE",
+  "theme_color": "#C94500",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

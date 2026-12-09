@@ -1,0 +1,622 @@
+// Modules 09-10. Every text leaf is [English, Arabic].
+MODULES.push({
+  id: '09',
+  title: ['Employee Feedback', 'آراء الموظفين'],
+  tag: ['Listen, understand, take action', 'استمع وافهم واتخذ إجراءً'],
+  intro: [
+    'Ask fewer, better questions, protect anonymity, and always tell people what changed because they spoke up.',
+    'اطرح أسئلة أقل وأفضل، واحمِ سرية الإجابات، وأخبر الناس دائمًا بما تغيّر لأنهم تكلموا.'
+  ],
+  feed: [
+    'The survey goal, the teams to include, last survey\'s results (if any), and what you can realistically act on.',
+    'هدف الاستبيان، والفرق المشمولة، ونتائج الاستبيان السابق إن وُجد، وما يمكنك التحرك بشأنه فعلًا.'
+  ],
+  comps: [
+    {
+      t: ['Survey templates', 'نماذج الاستبيانات'],
+      d: ['Annual engagement, onboarding and exit surveys.', 'استبيانات المشاركة السنوية والتهيئة والخروج.'],
+      p: [
+`Design a [ANNUAL ENGAGEMENT / ONBOARDING 30-DAY / EXIT] survey for Power House employees.
+Length: [NUMBER] questions, maximum 8 minutes.
+Cover these themes: [e.g. clarity of role, manager support, workload during tender peaks, tools and systems, development, recognition, pay fairness, safety, trust in leadership].
+Use a 5-point agreement scale for most questions plus 2 open questions.
+Write neutral wording (no leading questions). Put each question under a theme and mark which are reverse-scored.
+Write the invitation message that explains the purpose, confirms anonymity, says that results will be shared, and gives the deadline.
+Provide everything in English and Arabic.`,
+`صمّم استبيان [المشاركة السنوية / التهيئة بعد 30 يومًا / الخروج] لموظفي باور هاوس.
+الطول: [العدد] سؤالًا، بحد أقصى 8 دقائق.
+غطِّ المحاور: [مثل وضوح الدور، دعم المدير، عبء العمل في ذروة المناقصات، الأدوات والأنظمة، التطوير، التقدير، عدالة الأجور، السلامة، الثقة في القيادة].
+استخدم مقياس موافقة من 5 درجات لمعظم الأسئلة مع سؤالين مفتوحين.
+اكتب صياغة محايدة (دون أسئلة موجِّهة). ضع كل سؤال تحت محوره وحدّد الأسئلة ذات التقييم العكسي.
+اكتب رسالة الدعوة التي تشرح الغرض وتؤكد السرية وتذكر أن النتائج ستُشارك وتحدد الموعد النهائي.
+قدّم كل شيء بالإنجليزية والعربية.`
+      ],
+      f: [
+`SURVEY — [type] · [N] questions · ~[X] min
+Theme | Question | Scale | Reverse?
+Role clarity | I understand what is expected of me. | 1–5 |
+Manager support | ...
+Open Q1: What should we keep doing?
+Open Q2: What one change would help you most?
+Invitation text · Deadline · Anonymity statement`,
+`الاستبيان — [النوع] · [عدد] سؤالًا · ~[X] دقيقة
+المحور | السؤال | المقياس | عكسي؟
+وضوح الدور | أفهم ما هو متوقع مني. | 1–5 |
+دعم المدير | ...
+سؤال مفتوح 1: ما الذي يجب أن نستمر فيه؟
+سؤال مفتوح 2: ما التغيير الواحد الذي سيساعدك أكثر؟
+نص الدعوة · الموعد النهائي · بيان السرية`
+      ]
+    },
+    {
+      t: ['Pulse check questions', 'أسئلة النبض السريع'],
+      d: ['A 3-minute monthly check that tracks mood and workload.', 'فحص شهري من 3 دقائق يتتبع المعنويات وعبء العمل.'],
+      p: [
+`Create a monthly pulse check for [TEAM/COMPANY] with 5 questions that take under 3 minutes.
+Include: workload (rotate in a question on tender peaks), clarity of priorities, support from manager, one question about a recent change at Power House [CHANGE], and a one-line open question.
+Use the same scale every month so we can see trends.
+Give a rotating bank of 15 extra questions I can swap in, grouped by theme.
+Add a short message to send with the pulse so people know what happens with the results.
+Provide English and Arabic versions.`,
+`أنشئ فحص نبض شهريًا لـ [الفريق/الشركة] من 5 أسئلة تستغرق أقل من 3 دقائق.
+يشمل: عبء العمل (بدّل بسؤال عن ذروة المناقصات)، وضوح الأولويات، دعم المدير، سؤال عن تغيير حديث في باور هاوس [التغيير]، وسؤال مفتوح من سطر واحد.
+استخدم المقياس نفسه كل شهر لنرى الاتجاهات.
+قدّم بنك أسئلة متناوبة من 15 سؤالًا إضافيًا أستبدل بها، مصنفة حسب المحور.
+أضف رسالة قصيرة ترافق الاستبيان ليعرف الناس ما يحدث بالنتائج.
+قدّم نسختين بالإنجليزية والعربية.`
+      ],
+      f: [
+`PULSE — [month]
+1 My workload this month was manageable. (1–5)
+2 I know my priorities for the next two weeks. (1–5)
+3 My manager supports me when it is busy. (1–5)
+4 [Question about recent change] (1–5)
+5 One thing that would make next month easier: ______`,
+`النبض — [الشهر]
+1 كان عبء عملي هذا الشهر قابلًا للإدارة. (1–5)
+2 أعرف أولوياتي للأسبوعين القادمين. (1–5)
+3 يدعمني مديري عندما يشتد الضغط. (1–5)
+4 [سؤال عن تغيير حديث] (1–5)
+5 شيء واحد يجعل الشهر القادم أسهل: ______`
+      ]
+    },
+    {
+      t: ['Analysis framework', 'إطار التحليل'],
+      d: ['Turn scores and comments into themes, priorities and risks.', 'حوّل الدرجات والتعليقات إلى محاور وأولويات ومخاطر.'],
+      p: [
+`I am attaching the anonymised results of our employee survey (scores by theme and team, plus open-text comments). Group size rule: do not show or infer results for any group smaller than 5 people.
+Analyse them:
+1) Overall score by theme, versus last survey [PASTE] if available.
+2) The 3 strongest and 3 weakest themes, and the gap between teams.
+3) Group the open-text comments into themes, count how often each appears, and give 2 short representative quotes per theme (no names or identifying details).
+4) What is likely driving the weakest scores, labelled clearly as a hypothesis, not a fact.
+5) The 3 findings leadership will find hardest to hear.
+Finish with a one-page summary for the management team.`,
+`أرفقت النتائج المجهولة لاستبيان الموظفين (درجات حسب المحور والفريق مع تعليقات نصية). قاعدة حجم المجموعة: لا تعرض ولا تستنتج نتائج أي مجموعة أقل من 5 أشخاص.
+حلّل النتائج:
+1) الدرجة العامة لكل محور مقارنةً بالاستبيان السابق [الصق] إن وُجد.
+2) أقوى 3 محاور وأضعف 3 محاور والفجوة بين الفرق.
+3) صنّف التعليقات النصية إلى محاور وأحصِ تكرار كل منها وأعطِ اقتباسين قصيرين ممثلين لكل محور (دون أسماء أو تفاصيل تكشف الهوية).
+4) ما الذي يُرجَّح أنه وراء أضعف الدرجات، مع التنبيه بوضوح أنه فرضية لا حقيقة.
+5) أصعب 3 نتائج على القيادة سماعها.
+اختم بملخص من صفحة للإدارة.`
+      ],
+      f: [
+`SURVEY ANALYSIS
+Theme | Score | vs last | Best team | Weakest team
+Top 3 strengths · Bottom 3 themes
+Comment themes (count + 2 quotes)
+Hypotheses (labelled)
+Hard-to-hear findings (3)
+Min. group size reported: 5`,
+`تحليل الاستبيان
+المحور | الدرجة | مقارنة بالسابق | أفضل فريق | أضعف فريق
+أقوى 3 جوانب · أضعف 3 محاور
+محاور التعليقات (العدد + اقتباسان)
+الفرضيات (موضّحة)
+نتائج صعبة السماع (3)
+أدنى حجم مجموعة مُبلَّغ عنه: 5`
+      ]
+    },
+    {
+      t: ['Action planning', 'التخطيط للإجراءات'],
+      d: ['3 visible actions, owners, dates, and a "you said, we did" message.', '3 إجراءات ظاهرة بمسؤولين ومواعيد ورسالة "قلتم وفعلنا".'],
+      p: [
+`Based on these survey findings: [PASTE FINDINGS], build an action plan.
+Pick at most 3 priorities that employees will see change within 90 days, and explain why those and not others.
+For each action give: what exactly changes, owner, date, budget if any, how we will measure improvement in the next pulse, and what we will tell employees if we cannot do it.
+Add a "You said, we did" message for the whole company, in English and Arabic, that is honest about what we will not change.
+Add a manager conversation guide so each team lead can discuss the results with their own team in 30 minutes.`,
+`اعتمادًا على نتائج الاستبيان هذه: [الصق النتائج]، ابنِ خطة إجراءات.
+اختر 3 أولويات كحد أقصى يرى الموظفون تغيّرها خلال 90 يومًا، واشرح لماذا هي دون غيرها.
+لكل إجراء اذكر: ما الذي سيتغير تحديدًا، المسؤول، الموعد، الميزانية إن وُجدت، كيف سنقيس التحسن في النبض القادم، وماذا سنقول للموظفين إذا لم نستطع تنفيذه.
+أضف رسالة "قلتم وفعلنا" لكل الشركة بالإنجليزية والعربية، صريحة بشأن ما لن نغيّره.
+أضف دليل حوار للمديرين ليناقش كل رئيس فريق النتائج مع فريقه في 30 دقيقة.`
+      ],
+      f: [
+`ACTION PLAN
+Priority | What changes | Owner | Date | Budget | Measure
+1 |  |  |  |  |
+2 |  |  |  |  |
+3 |  |  |  |  |
+YOU SAID → WE DID message
+Manager 30-minute conversation guide`,
+`خطة الإجراءات
+الأولوية | ما الذي يتغير | المسؤول | الموعد | الميزانية | المقياس
+1 |  |  |  |  |
+2 |  |  |  |  |
+3 |  |  |  |  |
+رسالة قلتم ← فعلنا
+دليل حوار المدير (30 دقيقة)`
+      ]
+    }
+  ],
+  ex: {
+    s: [
+      'The pulse score for "my workload is manageable" falls from 3.8 to 3.1 during tender season in the tendering team.',
+      'انخفضت درجة "عبء عملي قابل للإدارة" من 3.8 إلى 3.1 في فريق المناقصات خلال موسم المناقصات.'
+    ],
+    o: [
+`Result (extract)
+Finding: the drop appears in 3 of 4 teams that handle RFQs. Comments mention late-night revisions and unclear priorities between tenders.
+Hypothesis (to test): priorities change after the RFQ is released, with no single decision-maker.
+Actions: 1) a daily 10-minute tender stand-up with one owner who sets order of work. 2) a rest day after each submission deadline. 3) review workload in next month's pulse.
+You said, we did: "You told us priorities shift mid-tender. From next week one person sets the order of work each morning."`,
+`النتيجة (مقتطف)
+النتيجة: الانخفاض ظاهر في 3 من 4 فرق تتعامل مع طلبات الأسعار. وتذكر التعليقات تعديلات في وقت متأخر من الليل وأولويات غير واضحة بين المناقصات.
+الفرضية (للاختبار): الأولويات تتغير بعد صدور الطلب دون صاحب قرار واحد.
+الإجراءات: 1) اجتماع يومي لمدة 10 دقائق للمناقصات برئاسة مسؤول واحد يحدد ترتيب العمل. 2) يوم راحة بعد كل موعد تسليم. 3) مراجعة عبء العمل في نبض الشهر القادم.
+قلتم وفعلنا: "أخبرتمونا أن الأولويات تتغير أثناء المناقصة. من الأسبوع القادم يحدد شخص واحد ترتيب العمل كل صباح."`
+    ]
+  },
+  law: [
+    ['Keep surveys voluntary and anonymous. Never try to identify who wrote a comment.', 'اجعل الاستبيانات طوعية ومجهولة. لا تحاول معرفة كاتب أي تعليق.'],
+    ['Report only groups of 5 or more. Smaller groups make individuals identifiable.', 'اعرض نتائج المجموعات من 5 أشخاص فأكثر فقط. المجموعات الأصغر تكشف الأفراد.'],
+    ['Do not penalise anyone for critical feedback or for filing a complaint. Retaliation is a legal risk.', 'لا تعاقب أحدًا على ملاحظة نقدية أو على تقديم شكوى. الانتقام خطر قانوني.'],
+    ['Survey data is personal data. Choose a tool, store results securely and set a retention period (Law 151 of 2020).', 'بيانات الاستبيان بيانات شخصية. اختر أداة، واحفظ النتائج بأمان وحدّد مدة الاحتفاظ (القانون 151 لسنة 2020).']
+  ]
+});
+
+MODULES.push({
+  id: '10',
+  title: ['People Reports', 'تقارير الموارد البشرية'],
+  tag: ['Turn people data into insights', 'حوّل بيانات الموظفين إلى رؤى'],
+  intro: [
+    'Monthly numbers that management actually uses: headcount, attrition, and who is at risk, with the story behind each number.',
+    'أرقام شهرية تستخدمها الإدارة فعلًا: العدد، ومعدل ترك العمل، ومن هم في دائرة الخطر، مع القصة وراء كل رقم.'
+  ],
+  feed: [
+    'An anonymised export from your HR sheet or Odoo: department, role level, hire date, exit date, exit reason. Remove names, national IDs and individual salaries.',
+    'ملف مجهول من جدول الموارد البشرية أو أودو: الإدارة، مستوى الوظيفة، تاريخ التعيين، تاريخ الخروج، سبب الخروج. احذف الأسماء والأرقام القومية والرواتب الفردية.'
+  ],
+  comps: [
+    {
+      t: ['Headcount reports', 'تقارير العدد'],
+      d: ['Month-end headcount by department, movements and open roles.', 'العدد في نهاية الشهر بحسب الإدارة والحركات والوظائف الشاغرة.'],
+      p: [
+`I am attaching an anonymised HR export for [MONTH]. Build the monthly headcount report.
+Show: headcount at start and end of month by department, joiners, leavers, transfers, open roles with days open, and headcount against approved budget.
+Highlight any department that is more than 10% under or over its approved headcount.
+Compare to last month and the same month last year if the data allows.
+Give a 5-line summary for management, a table, and a simple chart description I can reproduce in Excel.
+List any data quality problems you found (missing dates, duplicate rows) instead of guessing.`,
+`أرفقت ملف موارد بشرية مجهولًا لشهر [الشهر]. أعدّ تقرير العدد الشهري.
+اعرض: العدد في بداية الشهر ونهايته لكل إدارة، المعيّنون، المغادرون، المنقولون، الوظائف الشاغرة مع عدد الأيام المفتوحة، والعدد مقابل الميزانية المعتمدة.
+أبرز أي إدارة تزيد أو تنقص أكثر من 10% عن عددها المعتمد.
+قارن بالشهر السابق وبالشهر نفسه من العام الماضي إن سمحت البيانات.
+قدّم ملخصًا من 5 أسطر للإدارة وجدولًا ووصفًا لرسم بياني بسيط أستطيع إعادة إنشائه في إكسل.
+اذكر أي مشكلات في جودة البيانات وجدتها (تواريخ ناقصة، صفوف مكررة) بدل التخمين.`
+      ],
+      f: [
+`HEADCOUNT REPORT — [month]
+Department | Start | Joiners | Leavers | Transfers | End | Budget | Variance
+...
+Open roles: role · days open
+Summary (5 lines) · Data quality notes`,
+`تقرير العدد — [الشهر]
+الإدارة | البداية | المعيّنون | المغادرون | المنقولون | النهاية | الميزانية | الفرق
+...
+الوظائف الشاغرة: الوظيفة · أيام الشغور
+الملخص (5 أسطر) · ملاحظات جودة البيانات`
+      ]
+    },
+    {
+      t: ['Attrition analysis', 'تحليل ترك العمل'],
+      d: ['Who leaves, when, why, and what it costs.', 'من يغادر ومتى ولماذا وكم يكلف.'],
+      p: [
+`Analyse attrition from this anonymised export covering [PERIOD].
+Calculate: annualised attrition rate (leavers divided by average headcount), voluntary vs involuntary, attrition by department, by tenure band (0-3 months, 3-12 months, 1-3 years, 3+ years), and by exit reason.
+Identify patterns, such as early exits after probation, or one team or manager with higher exits. Describe patterns as observations, not causes.
+Estimate the replacement cost using this rule: [e.g. 1.5 x annual salary, or my own estimate] and state the assumption clearly.
+List the 3 most useful questions to ask in the next exit interviews or stay conversations.
+Do not name or try to identify individuals.`,
+`حلّل ترك العمل من هذا الملف المجهول عن الفترة [الفترة].
+احسب: معدل ترك العمل السنوي (المغادرون ÷ متوسط العدد)، الطوعي مقابل غير الطوعي، حسب الإدارة، وحسب فئة المدة الوظيفية (0-3 أشهر، 3-12 شهرًا، 1-3 سنوات، أكثر من 3 سنوات)، وحسب سبب الخروج.
+حدّد الأنماط، مثل الخروج المبكر بعد فترة الاختبار أو فريق أو مدير بخروج أعلى. صِف الأنماط كملاحظات لا كأسباب.
+قدّر تكلفة الاستبدال بهذه القاعدة: [مثل 1.5 × الراتب السنوي أو تقديري الخاص] واذكر الافتراض بوضوح.
+اذكر أهم 3 أسئلة تُطرح في مقابلات الخروج أو حوارات البقاء القادمة.
+لا تذكر أفرادًا ولا تحاول التعرف عليهم.`
+      ],
+      f: [
+`ATTRITION — [period]
+Rate (annualised) = leavers ÷ average headcount × 100
+By department · by tenure band · by reason
+Voluntary vs involuntary
+Patterns (observations only)
+Estimated replacement cost (assumption stated)
+3 questions for stay / exit conversations`,
+`ترك العمل — [الفترة]
+المعدل (سنوي) = المغادرون ÷ متوسط العدد × 100
+حسب الإدارة · حسب فئة المدة · حسب السبب
+طوعي مقابل غير طوعي
+الأنماط (ملاحظات فقط)
+تكلفة الاستبدال التقديرية (مع بيان الافتراض)
+3 أسئلة لحوارات البقاء / الخروج`
+      ]
+    },
+    {
+      t: ['Diversity metrics', 'مؤشرات التنوع'],
+      d: ['Simple, aggregated measures of balance and inclusion.', 'مقاييس بسيطة ومجمّعة للتوازن والشمول.'],
+      p: [
+`Help me design diversity and inclusion metrics for Power House that are appropriate for Egypt and for our size and sector.
+Use only aggregated data and never report a group smaller than 5. Suggested measures: gender balance by department and level, representation in hiring (applicants, interviewed, hired), pay band distribution, promotion and attrition rates by group, age and tenure distribution, and a short inclusion question in the pulse survey.
+For each measure say what data we need, whether we should already collect it, how to calculate it, and what a concerning pattern looks like.
+Tell me what we should not collect and why.
+Add a paragraph that explains to employees why this data is used and how it is protected.`,
+`ساعدني في تصميم مؤشرات للتنوع والشمول في باور هاوس تناسب مصر وحجمنا وقطاعنا.
+استخدم بيانات مجمّعة فقط ولا تُبلغ عن أي مجموعة أقل من 5. المقاييس المقترحة: التوازن بين الجنسين حسب الإدارة والمستوى، التمثيل في التوظيف (المتقدمون، من أُجريت معهم مقابلات، المعيّنون)، توزيع شرائح الأجور، معدلات الترقية وترك العمل حسب المجموعة، توزيع السن والمدة الوظيفية، وسؤال قصير عن الشمول في استبيان النبض.
+لكل مقياس اذكر البيانات المطلوبة، وهل ينبغي أن نجمعها بالفعل، وطريقة الحساب، وشكل النمط المقلق.
+أخبرني بما لا ينبغي أن نجمعه ولماذا.
+أضف فقرة تشرح للموظفين لماذا تُستخدم هذه البيانات وكيف تُحمى.`
+      ],
+      f: [
+`D&I METRICS
+Measure | Data needed | Collect now? | Formula | Concerning pattern
+Gender balance by level
+Hiring funnel by group
+Pay band distribution
+Promotion / attrition by group
+Rule: aggregate only · minimum group 5`,
+`مؤشرات التنوع والشمول
+المقياس | البيانات المطلوبة | نجمعها الآن؟ | المعادلة | النمط المقلق
+التوازن بين الجنسين حسب المستوى
+قمع التوظيف حسب المجموعة
+توزيع شرائح الأجور
+الترقية / ترك العمل حسب المجموعة
+القاعدة: بيانات مجمّعة فقط · أدنى مجموعة 5`
+      ]
+    },
+    {
+      t: ['Custom report templates', 'قوالب التقارير المخصصة'],
+      d: ['A reusable monthly pack for management, built once.', 'حزمة شهرية قابلة لإعادة الاستخدام للإدارة، تُبنى مرة واحدة.'],
+      p: [
+`Design a reusable monthly People Report for the Power House management team.
+It must fit on 2 pages and answer these questions: Are we staffed for the work ahead? Who are we losing and why? Are we hiring fast enough? Are people coping? Are we compliant?
+Sections: headline numbers (headcount, attrition, open roles, time to hire, pulse score), movement in the month, risks and actions, hiring pipeline, compliance checks (contracts, insurance registration, probation reviews due, mandatory training), and the 3 decisions needed from management.
+Define each metric (formula, source system, owner) in a data dictionary.
+Give me an Excel layout I can build and a prompt I can reuse every month together with the new data file.`,
+`صمّم تقرير موارد بشرية شهريًا قابلًا لإعادة الاستخدام لإدارة باور هاوس.
+يجب أن يكفيه صفحتان وأن يجيب عن الأسئلة: هل لدينا الأعداد الكافية للعمل القادم؟ من نفقد ولماذا؟ هل نوظف بسرعة كافية؟ هل يتحمل الناس الضغط؟ هل نحن ملتزمون؟
+الأقسام: الأرقام الرئيسية (العدد، ترك العمل، الوظائف الشاغرة، زمن التعيين، درجة النبض)، حركة الشهر، المخاطر والإجراءات، خط التوظيف، فحوص الالتزام (العقود، التسجيل التأميني، تقييمات فترة الاختبار المستحقة، التدريب الإلزامي)، والقرارات الثلاثة المطلوبة من الإدارة.
+عرّف كل مقياس (المعادلة، النظام المصدر، المسؤول) في قاموس بيانات.
+أعطني تصميمًا لجدول إكسل أستطيع بناءه وprompt أعيد استخدامه كل شهر مع ملف البيانات الجديد.`
+      ],
+      f: [
+`PEOPLE REPORT — [month] · 2 pages
+1 Headline numbers
+2 Movement in the month
+3 Risks and actions
+4 Hiring pipeline
+5 Compliance checks
+6 Decisions needed (3)
+Data dictionary: metric · formula · source · owner`,
+`تقرير الموارد البشرية — [الشهر] · صفحتان
+1 الأرقام الرئيسية
+2 حركة الشهر
+3 المخاطر والإجراءات
+4 خط التوظيف
+5 فحوص الالتزام
+6 القرارات المطلوبة (3)
+قاموس البيانات: المقياس · المعادلة · المصدر · المسؤول`
+      ]
+    }
+  ],
+  ex: {
+    s: [
+      'Management asks why 5 people left in 6 months. The export shows 4 of the 5 left within 4 months of joining.',
+      'تسأل الإدارة لماذا غادر 5 أشخاص خلال 6 أشهر. يُظهر الملف أن 4 من الخمسة غادروا خلال 4 أشهر من التعيين.'
+    ],
+    o: [
+`Result (extract)
+Annualised attrition: 17%. Voluntary: 4 of 5.
+Pattern: 4 exits within 4 months of joining, all in roles hired during the Q2 tender peak. Observation, not cause.
+Possible reasons to test: rushed onboarding, unclear role expectations, mismatch between offer and role.
+Next step: review the onboarding checklist for those hires and ask the 3 exit questions with the one leaver still reachable.
+Replacement cost estimate: [assumption: 1.5 x annual salary].`,
+`النتيجة (مقتطف)
+معدل ترك العمل السنوي: 17%. الطوعي: 4 من 5.
+النمط: 4 حالات خروج خلال 4 أشهر من التعيين، كلها في وظائف عُيّن لها في ذروة مناقصات الربع الثاني. ملاحظة وليست سببًا.
+أسباب محتملة للاختبار: تهيئة متعجلة، توقعات غير واضحة للدور، عدم تطابق بين العرض والوظيفة.
+الخطوة التالية: مراجعة قائمة التهيئة لهؤلاء المعيّنين وطرح الأسئلة الثلاثة على المغادر الذي يمكن الوصول إليه.
+تقدير تكلفة الاستبدال: [افتراض: 1.5 × الراتب السنوي].`
+    ]
+  },
+  law: [
+    ['Strip names, national ID numbers and individual salaries before sharing data with any AI tool. Aggregate wherever you can.', 'احذف الأسماء وأرقام البطاقات القومية والرواتب الفردية قبل مشاركة البيانات مع أي أداة ذكاء اصطناعي. اجمّع البيانات كلما أمكن.'],
+    ['Report groups of 5 or more only. A small group makes a person identifiable.', 'اعرض المجموعات من 5 أشخاص فأكثر فقط. المجموعة الصغيرة تكشف الشخص.'],
+    ['Do not collect religion, health or political data for diversity reporting. Collect only what you need and can protect (Law 151 of 2020).', 'لا تجمع بيانات الدين أو الصحة أو الانتماء السياسي لتقارير التنوع. اجمع ما تحتاجه وتستطيع حمايته فقط (القانون 151 لسنة 2020).'],
+    ['Track compliance items monthly: signed contracts, insurance registration, probation reviews due, mandatory training.', 'تابع بنود الالتزام شهريًا: العقود الموقعة، التسجيل التأميني، تقييمات فترة الاختبار المستحقة، التدريب الإلزامي.']
+  ]
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var lang = 'en';
+  try {
+    var saved = localStorage.getItem('phhr-lang');
+    if (saved === 'ar' || saved === 'en') lang = saved;
+    else if ((navigator.language || '').toLowerCase().indexOf('ar') === 0) lang = 'ar';
+  } catch (e) {}
+  var openSet = {};          // "m:c" keys of open tools
+  var query = '';
+  var L = function () { return lang === 'ar' ? 1 : 0; };
+  var T = function (a) { return a[L()]; };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var ph = function (s) { return esc(s).replace(/\[[^\]\n]{1,90}\]/g, function (m) { return '<span class="ph">' + m + '</span>'; }); };
+
+  var U = {
+    heroEyebrow: ['A complete HR toolkit built with Claude', 'حقيبة موارد بشرية متكاملة مبنية بالاستعانة بكلود'],
+    h1a: ['The Power House', 'حقيبة أدوات'],
+    h1b: ['HR Toolkit', 'الموارد البشرية'],
+    lede: ['Copy-paste prompts, fill-in templates and worked examples for every stage of the employee lifecycle, in English and Arabic, with Egyptian labour-law checkpoints.', 'أوامر جاهزة للنسخ وقوالب قابلة للتعبئة وأمثلة تطبيقية لكل مرحلة من دورة حياة الموظف، بالعربية والإنجليزية، مع نقاط التزام بقانون العمل المصري.'],
+    stats: ['10 modules', '10 وحدات', '40 tools', '40 أداة', 'English + العربية', 'English + العربية'],
+    search: ['Search prompts and templates', 'ابحث في الأوامر والقوالب'],
+    modules: ['The 10 modules', 'الوحدات العشر'],
+    startTitle: ['Start here', 'ابدأ من هنا'],
+    startText: ['Paste the company context into Claude once, then run any module. Includes the golden rules for using AI with people data.', 'الصق سياق الشركة في كلود مرة واحدة ثم شغّل أي وحدة. يتضمن القواعد الذهبية لاستخدام الذكاء الاصطناعي مع بيانات الموظفين.'],
+    open: ['Open the guide', 'افتح الدليل'],
+    openModule: ['Open module', 'افتح الوحدة'],
+    all: ['All modules', 'كل الوحدات'],
+    feed: ['Attach to Claude', 'أرفق مع كلود'],
+    tools: ['The four tools', 'الأدوات الأربع'],
+    prompt: ['Prompt for Claude', 'الأمر الموجَّه إلى كلود'],
+    tpl: ['Template', 'القالب'],
+    copy: ['Copy', 'نسخ'],
+    copied: ['Copied', 'تم النسخ'],
+    copyOther: ['Copy in Arabic', 'نسخ بالإنجليزية'],
+    select: ['Select the text to copy', 'حدّد النص لنسخه'],
+    example: ['Worked example', 'مثال تطبيقي'],
+    scen: ['Scenario', 'الموقف'],
+    res: ['What Claude produces', 'ما ينتجه كلود'],
+    law: ['Egypt checkpoints', 'نقاط الالتزام في مصر'],
+    lawNote: ['Guidance based on public summaries of Labour Law No. 14 of 2025 (in force since 1 September 2025). Implementing decisions are still being issued. Confirm every point with legal counsel before acting.', 'إرشادات مبنية على ملخصات عامة لقانون العمل رقم 14 لسنة 2025 (ساري منذ 1 سبتمبر 2025). القرارات التنفيذية ما زالت تصدر. أكّد كل نقطة مع الشؤون القانونية قبل التنفيذ.'],
+    next: ['Next module', 'الوحدة التالية'],
+    prev: ['Previous module', 'الوحدة السابقة'],
+    none: ['No results. Try a shorter word.', 'لا توجد نتائج. جرّب كلمة أقصر.'],
+    footer: ['Drafts from Claude are a starting point. HR and legal review every document before it reaches employees.', 'مسودات كلود نقطة بداية. تراجع الموارد البشرية والشؤون القانونية كل مستند قبل وصوله إلى الموظفين.']
+  };
+
+  var START = {
+    ctxTitle: ['Company context block', 'كتلة سياق الشركة'],
+    ctxHelp: ['Paste this at the start of any HR chat with Claude. Edit the brackets once and reuse it.', 'الصق هذا في بداية أي محادثة موارد بشرية مع كلود. عدّل ما بين الأقواس مرة واحدة وأعد استخدامه.'],
+    ctx: [
+`You are supporting the HR team at Power House (Egypt). We supply industrial equipment to the oil and gas sector. Our clients include public-sector oil and gas companies and EPC contractors, and we work with international principals and vendors.
+
+Teams: Sales and Account Management, Tendering, Procurement and Vendor Management, Logistics and Customs, Finance and Collections, Technical and Service, HR and Admin. We use Odoo CRM. Headcount: [NUMBER].
+
+Rules for every answer:
+- Write in [ENGLISH / ARABIC / BOTH]. Use plain, professional, warm language and short sentences.
+- Follow Egyptian Labour Law No. 14 of 2025. Mark anything legal you are unsure about with [LEGAL CHECK].
+- Never invent facts about our company. Write [TO CONFIRM] for anything I have not given you.
+- Never use gender, age, religion or marital status in any decision logic.
+- You draft. HR and managers decide.`,
+`أنت تدعم فريق الموارد البشرية في باور هاوس (مصر). نورّد معدات صناعية لقطاع البترول والغاز. من عملائنا شركات بترول وغاز من القطاع العام ومقاولو الهندسة والتوريد والإنشاء، ونعمل مع شركات أم دولية وموردين.
+
+الفرق: المبيعات وإدارة الحسابات، المناقصات، المشتريات وإدارة الموردين، اللوجستيات والجمارك، المالية والتحصيل، الفني والخدمة، الموارد البشرية والإدارة. نستخدم أودو CRM. عدد الموظفين: [العدد].
+
+قواعد لكل إجابة:
+- اكتب بـ [الإنجليزية / العربية / كلتيهما]. استخدم لغة بسيطة ومهنية ودودة وجملًا قصيرة.
+- التزم بقانون العمل المصري رقم 14 لسنة 2025. ضع [مراجعة قانونية] على أي أمر قانوني لست متأكدًا منه.
+- لا تخترع معلومات عن شركتنا. اكتب [للتأكيد] لأي معلومة لم أعطها لك.
+- لا تستخدم النوع أو السن أو الدين أو الحالة الاجتماعية في أي منطق قرار.
+- أنت تصيغ والموارد البشرية والمديرون يقررون.`
+    ],
+    stepsTitle: ['How to use any module', 'كيف تستخدم أي وحدة'],
+    steps: [
+      ['Open a module and read the "Attach to Claude" note. Gather those inputs first.', 'افتح وحدة واقرأ ملاحظة "أرفق مع كلود". اجمع هذه المدخلات أولًا.'],
+      ['Copy the prompt, paste it into Claude after your context block, fill every highlighted bracket and attach the data.', 'انسخ الأمر والصقه في كلود بعد كتلة السياق، واملأ كل قوس مميّز وأرفق البيانات.'],
+      ['Ask Claude: "What would make this unfair, unclear or non-compliant?" Then edit, get legal review where flagged, and save the final version.', 'اسأل كلود: "ما الذي قد يجعل هذا غير عادل أو غير واضح أو غير متوافق؟" ثم عدّل، واطلب مراجعة قانونية حيث نُبّه، واحفظ النسخة النهائية.']
+    ],
+    rulesTitle: ['Golden rules', 'القواعد الذهبية'],
+    rules: [
+      ['Claude drafts, people decide', 'كلود يصيغ والناس يقررون'],
+      ['Hiring, discipline, pay and termination decisions stay with HR and line managers.', 'قرارات التعيين والتأديب والأجور وإنهاء الخدمة تبقى لدى الموارد البشرية والمديرين المباشرين.'],
+      ['Protect people data', 'احمِ بيانات الموظفين'],
+      ['Remove names, national ID numbers and individual salaries before sharing a file, unless the task truly needs them and you use an approved account.', 'احذف الأسماء وأرقام البطاقات القومية والرواتب الفردية قبل مشاركة أي ملف، إلا إذا احتاجتها المهمة فعلًا وتستخدم حسابًا معتمدًا.'],
+      ['Legal flags are not optional', 'العلامات القانونية ليست اختيارية'],
+      ['Every [LEGAL CHECK] goes to legal counsel before publication. Articles and ministerial decisions are still being clarified.', 'كل [مراجعة قانونية] تُرسل إلى الشؤون القانونية قبل النشر. المواد والقرارات الوزارية ما زالت تتضح.'],
+      ['Close every bracket', 'أغلق كل قوس'],
+      ['Replace each [PLACEHOLDER] and [TO CONFIRM] before anything is sent.', 'استبدل كل [عنصر نائب] و[للتأكيد] قبل إرسال أي شيء.'],
+      ['Read Arabic with native eyes', 'اقرأ العربية بعين أهل اللغة'],
+      ['Have an Arabic speaker on the team review tone and terminology before it reaches employees.', 'اطلب من زميل عربي مراجعة النبرة والمصطلحات قبل أن تصل إلى الموظفين.']
+    ],
+    srcTitle: ['Legal sources checked', 'المصادر القانونية التي روجعت'],
+    src: [
+      ['Clyde & Co: New Labour Law issued in Egypt', 'https://www.clydeco.com/en/insights/2025/05/egypt-new-labour-law'],
+      ['Deloitte: Egypt new labor law entering into effect', 'https://www.deloitte.com/middle-east/en/services/tax/perspectives/egypt-new-labor-law-entering-into-effect.html'],
+      ['EY: Egypt enacts new labor law', 'https://www.ey.com/en_gl/technical/tax-alerts/egypt-enacts-new-labor-law-with-changes-affecting-employers-beginning-1-september-2025'],
+      ['ZenHR: Egypt Labor Law at a glance', 'https://www.zenhr.com/en/egypt-labor-law'],
+      ['Teamed: Egypt hiring guide', 'https://www.teamed.global/country-hiring-guides/egypt/hiring-guide']
+    ]
+  };
+
+  var CHECK = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7.5" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 9.2l2.4 2.4 4.4-4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CHEV = '<svg class="chev" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ARROW = function () { return lang === 'ar' ? '←' : '→'; };
+
+  function copyBtn(m, c, kind, li, label, cls) {
+    return '<button type="button" class="btn ' + (cls || '') + '" data-copy="' + m + ':' + c + ':' + kind + ':' + li + '">' + esc(label) + '</button>';
+  }
+  function copyCtx(li, label, cls) {
+    return '<button type="button" class="btn ' + (cls || '') + '" data-copyctx="' + li + '">' + esc(label) + '</button>';
+  }
+
+  /* ---------- views ---------- */
+  function viewHome() {
+    var stats = U.stats, s = '';
+    for (var i = 0; i < 3; i++) s += '<li>' + esc(stats[i * 2 + L()]) + '</li>';
+    var cards = MODULES.map(function (m, mi) {
+      var items = m.comps.map(function (c) { return '<li>' + CHECK + '<span>' + esc(T(c.t)) + '</span></li>'; }).join('');
+      return '<a class="card" href="#module-' + m.id + '"><div class="card-top"><span class="num">' + m.id + '</span><h3>' + esc(T(m.title)) + '</h3></div>' +
+        '<p class="tag">' + esc(T(m.tag)) + '</p><ul class="checks">' + items + '</ul><span class="go">' + esc(U.openModule[L()]) + ' ' + ARROW() + '</span></a>';
+    }).join('');
+    return '<section class="hero"><p class="eyebrow">' + esc(U.heroEyebrow[L()]) + '</p>' +
+      '<h1>' + esc(U.h1a[L()]) + '<em>' + esc(U.h1b[L()]) + '</em></h1><hr class="rule">' +
+      '<p class="lede">' + esc(U.lede[L()]) + '</p><ul class="stats">' + s + '</ul>' +
+      '<div class="search"><input id="q" type="search" autocomplete="off" placeholder="' + esc(U.search[L()]) + '" aria-label="' + esc(U.search[L()]) + '" value="' + esc(query) + '"></div></section>' +
+      '<section class="sec" id="results" hidden></section>' +
+      '<div id="homebody"><section class="sec"><div class="start"><h2>' + esc(U.startTitle[L()]) + '</h2><p>' + esc(U.startText[L()]) + '</p><a class="btn" href="#start-here">' + esc(U.open[L()]) + ' ' + ARROW() + '</a></div></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(U.modules[L()]) + '</h2></div><div class="grid">' + cards + '</div></section></div>';
+  }
+
+  function viewStart() {
+    var steps = START.steps.map(function (s) { return '<li><span>' + esc(T(s)) + '</span></li>'; }).join('');
+    var rules = '';
+    for (var i = 0; i < START.rules.length; i += 2) rules += '<li><b>' + esc(T(START.rules[i])) + '</b>' + ph(T(START.rules[i + 1])) + '</li>';
+    var src = START.src.map(function (s) { return '<li><a href="' + s[1] + '" rel="noopener" target="_blank">' + esc(s[0]) + '</a></li>'; }).join('');
+    return '<div class="crumb"><a class="btn ghost" href="#home">' + (lang === 'ar' ? '→ ' : '← ') + esc(U.all[L()]) + '</a></div>' +
+      '<section class="mh"><h1>' + esc(U.startTitle[L()]) + '</h1></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(START.ctxTitle[L()]) + '</h2></div><p class="lede">' + esc(START.ctxHelp[L()]) + '</p>' +
+      '<div class="block"><div class="bhead"><span class="blabel">' + esc(START.ctxTitle[L()]) + '</span><span class="acts">' + copyCtx(L(), U.copy[L()], '') + copyCtx(1 - L(), U.copyOther[L()], 'ghost') + '</span></div>' +
+      '<pre class="code" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + ph(START.ctx[L()]) + '</pre></div></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(START.stepsTitle[L()]) + '</h2></div><ol class="steps">' + steps + '</ol></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(START.rulesTitle[L()]) + '</h2></div><ul class="rules">' + rules + '</ul></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(START.srcTitle[L()]) + '</h2></div><ul class="src">' + src + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p></section>';
+  }
+
+  function viewModule(mi) {
+    var m = MODULES[mi], dir = lang === 'ar' ? 'rtl' : 'ltr';
+    var has = false;
+    for (var k in openSet) if (k.indexOf(mi + ':') === 0) { has = true; break; }
+    if (!has) openSet[mi + ':0'] = true;
+    var tools = m.comps.map(function (c, ci) {
+      var open = openSet[mi + ':' + ci] ? ' open' : '';
+      return '<details class="tool" data-key="' + mi + ':' + ci + '"' + open + '><summary><span class="tnum">' + m.id.replace(/^0/, '') + '.' + (ci + 1) + '</span><span><span class="ttitle">' + esc(T(c.t)) + '</span><br><span class="tdesc">' + esc(T(c.d)) + '</span></span>' + CHEV + '</summary>' +
+        '<div class="tbody">' +
+        '<div class="block"><div class="bhead"><span class="blabel">' + esc(U.prompt[L()]) + '</span><span class="acts">' + copyBtn(mi, ci, 'p', L(), U.copy[L()]) + copyBtn(mi, ci, 'p', 1 - L(), U.copyOther[L()], 'ghost') + '</span></div><pre class="code" dir="' + dir + '">' + ph(c.p[L()]) + '</pre></div>' +
+        '<div class="block"><div class="bhead"><span class="blabel">' + esc(U.tpl[L()]) + '</span><span class="acts">' + copyBtn(mi, ci, 'f', L(), U.copy[L()]) + copyBtn(mi, ci, 'f', 1 - L(), U.copyOther[L()], 'ghost') + '</span></div><pre class="code tpl" dir="' + dir + '">' + ph(c.f[L()]) + '</pre></div>' +
+        '</div></details>';
+    }).join('');
+    var law = m.law.map(function (x) { return '<li><span>' + esc(T(x)) + '</span></li>'; }).join('');
+    var prev = MODULES[mi - 1], next = MODULES[mi + 1];
+    var pn = '<nav class="pn" aria-label="Modules">' +
+      (prev ? '<a href="#module-' + prev.id + '"><small>' + esc(U.prev[L()]) + '</small>' + prev.id + ' ' + esc(T(prev.title)) + '</a>' : '<span></span>') +
+      (next ? '<a class="nx" href="#module-' + next.id + '"><small>' + esc(U.next[L()]) + '</small>' + next.id + ' ' + esc(T(next.title)) + '</a>' : '<span></span>') + '</nav>';
+    return '<div class="crumb"><a class="btn ghost" href="#home">' + (lang === 'ar' ? '→ ' : '← ') + esc(U.all[L()]) + '</a></div>' +
+      '<section class="mh"><span class="num">' + m.id + '</span><h1>' + esc(T(m.title)) + '</h1><p class="tag">' + esc(T(m.tag)) + '</p><p class="lede">' + esc(T(m.intro)) + '</p>' +
+      '<div class="feed"><b>' + esc(U.feed[L()]) + '</b>' + esc(T(m.feed)) + '</div></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(U.tools[L()]) + '</h2></div>' + tools + '</section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(U.example[L()]) + '</h2></div><div class="ex"><div class="s"><b>' + esc(U.scen[L()]) + '</b>' + esc(T(m.ex.s)) + '</div><div class="o"><b>' + esc(U.res[L()]) + '</b><pre dir="' + dir + '">' + esc(m.ex.o[L()]) + '</pre></div></div></section>' +
+      '<section class="sec"><div class="sec-h"><h2>' + esc(U.law[L()]) + '</h2></div><ul class="law">' + law + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p></section>' + pn;
+  }
+
+  /* ---------- search ---------- */
+  function runSearch() {
+    var box = document.getElementById('results'), body = document.getElementById('homebody');
+    if (!box || !body) return;
+    var q = query.trim().toLowerCase();
+    if (!q) { box.hidden = true; body.hidden = false; return; }
+    var hits = [];
+    MODULES.forEach(function (m, mi) {
+      m.comps.forEach(function (c, ci) {
+        var hay = (T(c.t) + ' ' + T(c.d) + ' ' + T(c.p) + ' ' + T(c.f) + ' ' + T(m.title)).toLowerCase();
+        if (hay.indexOf(q) !== -1) hits.push({ mi: mi, ci: ci, m: m, c: c });
+      });
+    });
+    body.hidden = true; box.hidden = false;
+    box.innerHTML = hits.length ? hits.slice(0, 24).map(function (h) {
+      return '<a class="hit" href="#module-' + h.m.id + '" data-open="' + h.mi + ':' + h.ci + '"><small>' + h.m.id + ' · ' + esc(T(h.m.title)) + '</small><br><b>' + esc(T(h.c.t)) + '</b><br><span class="tdesc">' + esc(T(h.c.d)) + '</span></a>';
+    }).join('') : '<p class="empty">' + esc(U.none[L()]) + '</p>';
+  }
+
+  /* ---------- router ---------- */
+  function render() {
+    var h = (location.hash || '').replace('#', '');
+    var html;
+    var mm = /^module-(\d\d)$/.exec(h);
+    if (mm) {
+      var idx = -1;
+      MODULES.forEach(function (m, i) { if (m.id === mm[1]) idx = i; });
+      html = idx >= 0 ? viewModule(idx) : viewHome();
+    } else if (h === 'start-here') html = viewStart();
+    else html = viewHome();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.getElementById('brand1').textContent = lang === 'ar' ? 'باور هاوس' : 'Power House';
+    document.getElementById('brand2').textContent = lang === 'ar' ? 'الموارد البشرية' : 'HR Toolkit';
+    document.getElementById('app').innerHTML = html;
+    document.getElementById('foot').textContent = U.footer[L()];
+    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
+    if (document.getElementById('q')) runSearch();
+  }
+
+  /* ---------- events ---------- */
+  function flash(btn, text) {
+    var old = btn.textContent;
+    btn.textContent = text; btn.classList.add('done');
+    setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1500);
+  }
+  function selectPre(btn) {
+    try {
+      var pre = btn.closest('.block').querySelector('pre');
+      var r = document.createRange(); r.selectNodeContents(pre);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    } catch (e) {}
+  }
+  function doCopy(text, btn) {
+    function fallback() {
+      var ok = false;
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+        document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta);
+      } catch (e) {}
+      if (ok) flash(btn, U.copied[L()]); else { selectPre(btn); flash(btn, U.select[L()]); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flash(btn, U.copied[L()]); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, a');
+    if (!t) return;
+    if (t.dataset.lang) {
+      lang = t.dataset.lang;
+      try { localStorage.setItem('phhr-lang', lang); } catch (x) {}
+      var y = window.scrollY; render(); window.scrollTo(0, y);
+    } else if (t.dataset.copy) {
+      var p = t.dataset.copy.split(':');
+      doCopy(MODULES[+p[0]].comps[+p[1]][p[2]][+p[3]], t);
+    } else if (t.dataset.copyctx !== undefined) {
+      doCopy(START.ctx[+t.dataset.copyctx], t);
+    } else if (t.dataset.open) {
+      openSet[t.dataset.open] = true;
+    }
+  });
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d && d.matches && d.matches('details.tool')) { if (d.open) openSet[d.dataset.key] = true; else delete openSet[d.dataset.key]; }
+  }, true);
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'q') { query = e.target.value; runSearch(); }
+  });
+  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+  render();
+})();
+</script>
+</body>
+</html>

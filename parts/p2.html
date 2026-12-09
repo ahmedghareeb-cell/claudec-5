@@ -1,0 +1,550 @@
+  ]
+});
+
+// Modules 03-04. Every text leaf is [English, Arabic].
+MODULES.push({
+  id: '03',
+  title: ['Interview Preparation', 'التحضير للمقابلات'],
+  tag: ['Structured, fair interviews', 'مقابلات منظّمة وعادلة'],
+  intro: [
+    'Same questions, same scoring, written evidence. This is how a panel compares candidates fairly and defends the decision later.',
+    'الأسئلة نفسها والتقييم نفسه وأدلة مكتوبة. هكذا تقارن اللجنة بين المرشحين بعدل وتدافع عن قرارها لاحقًا.'
+  ],
+  feed: [
+    'The job description from Module 02, the candidate\'s CV, and the 3 to 5 criteria that matter most.',
+    'الوصف الوظيفي من الوحدة 02، السيرة الذاتية للمرشح، والمعايير الثلاثة إلى الخمسة الأهم.'
+  ],
+  comps: [
+    {
+      t: ['Interview guides', 'أدلة المقابلة'],
+      d: ['A timed running order for each interview round.', 'تسلسل زمني محدد لكل جولة مقابلة.'],
+      p: [
+`Create an interview guide for [ROLE] using this job description: [PASTE JD].
+Plan [NUMBER] rounds (for example HR screen 30 min, technical 60 min, manager and panel 45 min).
+For each round give: goal, who attends, minute-by-minute running order, which criteria it assesses, and what the interviewer must not ask.
+Add an opening script that explains the process to the candidate and a closing script that tells them what happens next and when.
+Make sure each criterion is covered in at least two rounds by different interviewers.`,
+`أنشئ دليل مقابلة لوظيفة [المسمى الوظيفي] اعتمادًا على هذا الوصف الوظيفي: [الصق الوصف].
+خطط لعدد [العدد] جولات (مثلًا فرز الموارد البشرية 30 دقيقة، فنية 60 دقيقة، المدير واللجنة 45 دقيقة).
+لكل جولة اذكر: الهدف، الحضور، التسلسل دقيقة بدقيقة، المعايير التي تقيّمها، وما يُمنع على المحاور سؤاله.
+أضف نصًا افتتاحيًا يشرح العملية للمرشح ونصًا ختاميًا يخبره بما سيحدث ومتى.
+تأكد أن كل معيار يُغطى في جولتين على الأقل بواسطة محاورين مختلفين.`
+      ],
+      f: [
+`INTERVIEW GUIDE — [ROLE] · Round [#]
+Goal · Attendees · Duration
+00–05  Welcome and process
+05–35  Competency questions (criteria: ...)
+35–50  Role scenario
+50–55  Candidate questions
+55–60  Close: next steps and date
+Do not ask: ...`,
+`دليل المقابلة — [الوظيفة] · الجولة [#]
+الهدف · الحضور · المدة
+00–05  الترحيب وشرح العملية
+05–35  أسئلة الكفاءات (المعايير: ...)
+35–50  سيناريو من الوظيفة
+50–55  أسئلة المرشح
+55–60  الختام: الخطوات التالية والموعد
+يُمنع السؤال عن: ...`
+      ]
+    },
+    {
+      t: ['Sample questions', 'نماذج الأسئلة'],
+      d: ['Behavioural and scenario questions, with what to listen for.', 'أسئلة سلوكية وسيناريوهات مع ما يجب الإنصات إليه.'],
+      p: [
+`Write interview questions for [ROLE] covering these criteria: [LIST 4-5 CRITERIA, e.g. attention to detail under deadline, vendor negotiation, technical reading, client communication, ownership].
+For each criterion give: one behavioural question ("Tell me about a time..."), one scenario question set in our business (for example an RFQ received with a 48-hour deadline and missing technical data), and a follow-up probe.
+For each question add "Strong answer looks like" and "Warning signs" in one line each.
+Provide the whole set in English and in Arabic so the panel can use either language.`,
+`اكتب أسئلة مقابلة لوظيفة [المسمى الوظيفي] تغطي هذه المعايير: [اذكر 4-5 معايير، مثل الدقة تحت ضغط الموعد، التفاوض مع الموردين، قراءة المستندات الفنية، التواصل مع العميل، تحمّل المسؤولية].
+لكل معيار اذكر: سؤالًا سلوكيًا ("حدّثني عن موقف...")، وسؤال سيناريو من طبيعة عملنا (مثل طلب عرض أسعار بمهلة 48 ساعة وبيانات فنية ناقصة)، وسؤال متابعة.
+لكل سؤال أضف "الإجابة القوية" و"علامات التحذير" في سطر لكل منهما.
+قدّم المجموعة كاملة بالإنجليزية والعربية ليستخدم الفريق أيًّا منهما.`
+      ],
+      f: [
+`QUESTION SET — [CRITERION]
+Q1 (behavioural): Tell me about a time...
+Q2 (scenario): ...
+Probe: What exactly did you do? What was the result?
+Strong answer: ...
+Warning signs: ...`,
+`مجموعة الأسئلة — [المعيار]
+س1 (سلوكي): حدّثني عن موقف...
+س2 (سيناريو): ...
+متابعة: ماذا فعلت تحديدًا؟ وما النتيجة؟
+الإجابة القوية: ...
+علامات التحذير: ...`
+      ]
+    },
+    {
+      t: ['Evaluation scorecards', 'بطاقات التقييم'],
+      d: ['A 1–5 scale with anchors, filled in before the debrief.', 'مقياس 1–5 بوصف لكل درجة، يُعبّأ قبل جلسة المناقشة.'],
+      p: [
+`Build an interview scorecard for [ROLE].
+Use the criteria: [LIST CRITERIA] with weights that add to 100%.
+For each criterion write behavioural anchors for scores 1, 3 and 5 so two interviewers would score the same answer the same way.
+Include a field for evidence (what the candidate actually said or did), a field for concerns, and an overall recommendation: Strong yes, Yes, No, Strong no.
+Add a rule that each interviewer submits the scorecard before the group discussion.
+Also produce a one-page comparison table for [NUMBER] candidates with weighted totals.`,
+`أنشئ بطاقة تقييم مقابلة لوظيفة [المسمى الوظيفي].
+استخدم المعايير: [اذكر المعايير] بأوزان مجموعها 100%.
+لكل معيار اكتب أوصافًا سلوكية للدرجات 1 و3 و5 ليمنح محاوران الدرجة نفسها للإجابة نفسها.
+أضف خانة للدليل (ما قاله المرشح أو فعله فعلًا)، وخانة للملاحظات، وتوصية عامة: نعم بقوة، نعم، لا، لا بقوة.
+أضف قاعدة بأن يسلّم كل محاور بطاقته قبل النقاش الجماعي.
+وأعدّ أيضًا جدول مقارنة في صفحة واحدة لعدد [العدد] مرشحين بالمجاميع الموزونة.`
+      ],
+      f: [
+`SCORECARD — [ROLE] · Candidate · Interviewer · Date
+Criterion (weight) | 1–5 | Evidence | Concern
+...
+Weighted total: __ / 5
+Recommendation: Strong yes · Yes · No · Strong no
+Submitted before debrief: ☐`,
+`بطاقة التقييم — [الوظيفة] · المرشح · المحاور · التاريخ
+المعيار (الوزن) | 1–5 | الدليل | ملاحظة
+...
+المجموع الموزون: __ / 5
+التوصية: نعم بقوة · نعم · لا · لا بقوة
+سُلّمت قبل المناقشة: ☐`
+      ]
+    },
+    {
+      t: ['Hiring decision framework', 'إطار قرار التعيين'],
+      d: ['Debrief, compare, decide, and record the reasons.', 'مناقشة ومقارنة وقرار وتوثيق الأسباب.'],
+      p: [
+`Prepare the hiring decision pack for [ROLE].
+Here are the scorecards for [NUMBER] finalists: [PASTE SCORES AND EVIDENCE].
+Summarise each candidate in 5 lines: strengths with evidence, concerns, risk of failing in the first 90 days, and expected salary against our band [BAND].
+Rank the candidates and list where interviewers disagreed and why.
+Draft the decision record: chosen candidate, reasons linked to the criteria, reasons the others were not selected, reference check status, offer terms proposed.
+Do not use age, gender, marital status or religion in any reasoning.
+The final decision stays with the hiring manager and HR.`,
+`جهّز ملف قرار التعيين لوظيفة [المسمى الوظيفي].
+هذه بطاقات التقييم لعدد [العدد] مرشحين نهائيين: [الصق الدرجات والأدلة].
+لخّص كل مرشح في 5 أسطر: نقاط القوة مع الدليل، التحفظات، خطر الإخفاق في أول 90 يومًا، والراتب المتوقع مقابل نطاقنا [النطاق].
+رتّب المرشحين واذكر مواضع اختلاف المحاورين وأسبابها.
+صُغ محضر القرار: المرشح المختار، الأسباب المرتبطة بالمعايير، أسباب عدم اختيار الآخرين، حالة التحقق من المراجع، شروط العرض المقترحة.
+لا تستخدم السن أو النوع أو الحالة الاجتماعية أو الدين في أي تبرير.
+القرار النهائي يبقى للمدير المباشر والموارد البشرية.`
+      ],
+      f: [
+`DECISION RECORD — [ROLE]
+Chosen: [name]
+Why (linked to criteria): ...
+Why not the others: ...
+Disagreements and how resolved: ...
+References: ☐ done  ☐ pending
+Offer: salary band · start date · probation per contract
+Approved by: HR · Hiring manager · Date`,
+`محضر القرار — [الوظيفة]
+المختار: [الاسم]
+السبب (مرتبط بالمعايير): ...
+سبب عدم اختيار الآخرين: ...
+الخلافات وكيف حُسمت: ...
+المراجع: ☐ تمت  ☐ معلّقة
+العرض: نطاق الراتب · تاريخ المباشرة · فترة الاختبار وفق العقد
+اعتماد: الموارد البشرية · المدير المباشر · التاريخ`
+      ]
+    }
+  ],
+  ex: {
+    s: [
+      'Three finalists for a Sales Engineer role. The panel disagrees on whether technical depth or client skills matters more.',
+      'ثلاثة مرشحين نهائيين لوظيفة مهندس مبيعات، واللجنة مختلفة حول أيهما أهم: العمق الفني أم مهارات العميل.'
+    ],
+    o: [
+`Result (extract)
+Weights agreed before scoring: technical 35%, client communication 30%, commercial sense 20%, ownership 15%.
+Candidate B: 4.3 / 5. Evidence: explained a heat exchanger spec deviation to a non-technical buyer in plain terms. Concern: no CRM experience.
+Candidate A: 3.9 / 5. Strong technically, vague on follow-up discipline.
+Disagreement: technical score for A (panel gave 3, 4, 5). Cause: the technical interviewer asked a harder question. Fix: same question for all.
+Recommendation: B, with CRM training in the first 30 days.`,
+`النتيجة (مقتطف)
+الأوزان المتفق عليها قبل التقييم: الفني 35%، التواصل مع العميل 30%، الحس التجاري 20%، تحمّل المسؤولية 15%.
+المرشح ب: 4.3 / 5. الدليل: شرح استثناءً في مواصفة مبادل حراري لمشترٍ غير فني ببساطة. تحفظ: لا خبرة في أنظمة CRM.
+المرشح أ: 3.9 / 5. قوي فنيًا وغير واضح في الانضباط بالمتابعة.
+الخلاف: الدرجة الفنية للمرشح أ (منحتها اللجنة 3 و4 و5). السبب: سأله المحاور الفني سؤالًا أصعب. الحل: السؤال نفسه للجميع.
+التوصية: المرشح ب مع تدريب على CRM في أول 30 يومًا.`
+    ]
+  },
+  law: [
+    ['Do not ask about marital status, pregnancy or plans to have children, religion, or family circumstances. Keep every question tied to the job.', 'لا تسأل عن الحالة الاجتماعية أو الحمل أو نية الإنجاب أو الدين أو الظروف العائلية. اربط كل سؤال بالوظيفة.'],
+    ['Keep scorecards and decision records for every candidate. They are your evidence if a decision is challenged.', 'احتفظ ببطاقات التقييم ومحاضر القرار لكل مرشح. فهي دليلك إذا جرى الاعتراض على قرار.'],
+    ['Candidate data is personal data: collect only what you need, limit who sees it, and set a deletion date (Personal Data Protection Law 151 of 2020).', 'بيانات المرشحين بيانات شخصية: اجمع ما تحتاجه فقط، وقيّد من يطّلع عليها، وحدّد موعد حذفها (قانون حماية البيانات الشخصية 151 لسنة 2020).'],
+    ['Get the candidate\'s permission before contacting a current employer for a reference.', 'احصل على إذن المرشح قبل الاتصال بجهة عمله الحالية للاستعلام عنه.']
+  ]
+});
+
+MODULES.push({
+  id: '04',
+  title: ['Onboarding Checklists', 'قوائم التهيئة الوظيفية'],
+  tag: ['Set new hires up for success', 'هيّئ الموظفين الجدد للنجاح'],
+  intro: [
+    'From signed offer to confident contributor. One plan covers the paperwork, the people and the first 90 days.',
+    'من العرض الموقّع إلى مساهم واثق. خطة واحدة تغطي الأوراق والأشخاص وأول 90 يومًا.'
+  ],
+  feed: [
+    'Role, start date, manager, success criteria from Module 02, and the current list of systems the person needs.',
+    'الوظيفة وتاريخ المباشرة والمدير ومعايير النجاح من الوحدة 02 وقائمة الأنظمة التي يحتاجها الموظف.'
+  ],
+  comps: [
+    {
+      t: ['30-60-90 day plan', 'خطة 30-60-90 يومًا'],
+      d: ['Learn, contribute, own, with a check-in each period.', 'يتعلم ثم يساهم ثم يتحمل المسؤولية، مع لقاء متابعة لكل مرحلة.'],
+      p: [
+`Create a 30-60-90 day plan for a new [ROLE] at Power House starting on [DATE], reporting to [MANAGER ROLE].
+Day 1-30: learn (company, products, principals, clients, systems, process). Day 31-60: contribute with support. Day 61-90: own a defined piece of work.
+For each period give: goals, specific activities by week, who they meet, what they deliver, how we measure progress, and the agenda for the check-in.
+Link the 90-day goals to these success criteria: [PASTE CRITERIA].
+Include the probation review date (probation cannot exceed 3 months) and what evidence the manager will use.
+Write it in a friendly tone addressed to the new hire, in English and in Arabic.`,
+`أنشئ خطة 30-60-90 يومًا لموظف جديد في وظيفة [المسمى الوظيفي] بباور هاوس يبدأ في [التاريخ] ويتبع [وظيفة المدير].
+من اليوم 1 إلى 30: التعلّم (الشركة، المنتجات، الشركات الأم، العملاء، الأنظمة، الإجراءات). من 31 إلى 60: المساهمة بدعم. من 61 إلى 90: تولّي جزء محدد من العمل.
+لكل مرحلة اذكر: الأهداف، الأنشطة بحسب الأسبوع، من يقابل، ما يسلّمه، كيف نقيس التقدم، وجدول لقاء المتابعة.
+اربط أهداف 90 يومًا بمعايير النجاح التالية: [الصق المعايير].
+أدرج تاريخ تقييم فترة الاختبار (لا تتجاوز 3 أشهر) والأدلة التي سيستند إليها المدير.
+اكتبها بنبرة ودودة موجهة للموظف الجديد بالإنجليزية والعربية.`
+      ],
+      f: [
+`30-60-90 PLAN — [NAME / ROLE]
+Days 1–30 LEARN: goals · weekly activities · people to meet · check-in
+Days 31–60 CONTRIBUTE: goals · deliverables · check-in
+Days 61–90 OWN: goals · measures · final review
+Probation review date: [date]`,
+`خطة 30-60-90 — [الاسم / الوظيفة]
+الأيام 1–30 التعلّم: الأهداف · أنشطة الأسابيع · من يقابل · لقاء المتابعة
+الأيام 31–60 المساهمة: الأهداف · المخرجات · لقاء المتابعة
+الأيام 61–90 تحمّل المسؤولية: الأهداف · المقاييس · التقييم النهائي
+تاريخ تقييم فترة الاختبار: [التاريخ]`
+      ]
+    },
+    {
+      t: ['Onboarding checklist', 'قائمة التهيئة'],
+      d: ['Before day 1, day 1, week 1 and month 1, with an owner for each item.', 'قبل اليوم الأول واليوم الأول والأسبوع الأول والشهر الأول، ولكل بند مسؤول.'],
+      p: [
+`Build an onboarding checklist for a new [ROLE] starting [DATE] in [LOCATION].
+Organise it in four stages: before day 1, day 1, week 1, month 1.
+Give each item an owner (HR, IT, manager, finance, admin, buddy) and a due date relative to the start date.
+Cover: signed contract and copies, social insurance registration, medical insurance, personal file documents (collect only what is needed), email and Odoo access, laptop and phone, access card or site permit, safety induction for any site visits, company policies to read and sign, introductions, buddy assignment.
+End with a "Day 1 should feel like" paragraph the manager can read before the new hire arrives.`,
+`أنشئ قائمة تهيئة لموظف جديد في وظيفة [المسمى الوظيفي] يبدأ في [التاريخ] في [الموقع].
+نظّمها في أربع مراحل: قبل اليوم الأول، اليوم الأول، الأسبوع الأول، الشهر الأول.
+لكل بند حدّد المسؤول (الموارد البشرية، تقنية المعلومات، المدير، المالية، الشؤون الإدارية، الزميل المرشد) وموعدًا نسبةً إلى تاريخ المباشرة.
+غطِّ: العقد الموقع ونسخه، التسجيل في التأمينات الاجتماعية، التأمين الطبي، مستندات الملف الشخصي (اجمع المطلوب فقط)، البريد وحساب أودو، الحاسوب والهاتف، بطاقة الدخول أو تصريح الموقع، التوعية بالسلامة لأي زيارات ميدانية، السياسات المطلوب قراءتها وتوقيعها، التعارف، تعيين الزميل المرشد.
+اختم بفقرة "كيف ينبغي أن يبدو اليوم الأول" يقرؤها المدير قبل وصول الموظف.`
+      ],
+      f: [
+`ONBOARDING CHECKLIST — [NAME] · start [date]
+BEFORE DAY 1   ☐ Contract signed (4 copies) – HR
+               ☐ Insurance registration – HR
+               ☐ Laptop, email, Odoo – IT
+DAY 1          ☐ Welcome and office tour – Manager
+               ☐ Policies read and signed – HR
+WEEK 1         ☐ Safety induction – HSE
+               ☐ Meet key stakeholders – Manager
+MONTH 1        ☐ 30-day check-in – Manager + HR`,
+`قائمة التهيئة — [الاسم] · المباشرة [التاريخ]
+قبل اليوم الأول  ☐ توقيع العقد (4 نسخ) – الموارد البشرية
+                 ☐ التسجيل التأميني – الموارد البشرية
+                 ☐ الحاسوب والبريد وأودو – تقنية المعلومات
+اليوم الأول      ☐ الترحيب وجولة المكتب – المدير
+                 ☐ قراءة السياسات وتوقيعها – الموارد البشرية
+الأسبوع الأول    ☐ التوعية بالسلامة – السلامة والصحة المهنية
+                 ☐ مقابلة أصحاب المصلحة – المدير
+الشهر الأول      ☐ لقاء متابعة 30 يومًا – المدير والموارد البشرية`
+      ]
+    },
+    {
+      t: ['Key stakeholders', 'أصحاب المصلحة الرئيسيون'],
+      d: ['Who the new hire must meet, why, and what to ask each person.', 'من يجب أن يقابله الموظف، ولماذا، وماذا يسأل كلًّا منهم.'],
+      p: [
+`Create a stakeholder introduction plan for a new [ROLE].
+List the 8 to 12 people or teams they need to meet in the first 30 days, such as direct manager, tendering, procurement and vendor management, logistics and customs, finance and collections, technical team, HR, top management, and one key principal or client contact where appropriate.
+For each: why the meeting matters, what the new hire should ask (3 questions), what the stakeholder should share, and the ideal week to meet.
+Add a one-paragraph email the manager can send to introduce the new hire to the team.`,
+`أنشئ خطة تعارف مع أصحاب المصلحة لموظف جديد في وظيفة [المسمى الوظيفي].
+اذكر من 8 إلى 12 شخصًا أو فريقًا يجب أن يقابلهم في أول 30 يومًا، مثل المدير المباشر، المناقصات، المشتريات وإدارة الموردين، اللوجستيات والجمارك، المالية والتحصيل، الفريق الفني، الموارد البشرية، الإدارة العليا، وجهة اتصال رئيسية لدى شركة أم أو عميل عند الاقتضاء.
+لكل منهم: أهمية اللقاء، وما يسأله الموظف (3 أسئلة)، وما ينبغي أن يشاركه صاحب المصلحة، والأسبوع المثالي للقاء.
+أضف رسالة بريد من فقرة واحدة يرسلها المدير لتقديم الموظف الجديد للفريق.`
+      ],
+      f: [
+`STAKEHOLDER MAP — [NAME]
+Person / team | Why meet | 3 questions | Week | Done
+Direct manager |  |  | 1 | ☐
+Tendering |  |  | 1 | ☐
+Procurement & vendors |  |  | 2 | ☐
+Finance & collections |  |  | 3 | ☐`,
+`خريطة أصحاب المصلحة — [الاسم]
+الشخص / الفريق | سبب اللقاء | 3 أسئلة | الأسبوع | تم
+المدير المباشر |  |  | 1 | ☐
+المناقصات |  |  | 1 | ☐
+المشتريات والموردون |  |  | 2 | ☐
+المالية والتحصيل |  |  | 3 | ☐`
+      ]
+    },
+    {
+      t: ['New hire resources', 'مصادر الموظف الجديد'],
+      d: ['A welcome guide: who to ask, what to read, where things are.', 'دليل ترحيب: من تسأل، ماذا تقرأ، وأين تجد الأشياء.'],
+      p: [
+`Write a welcome guide for new employees at Power House.
+Use these facts about us: [PASTE COMPANY FACTS, DEPARTMENTS, OFFICE LOCATION, WORKING HOURS, SYSTEMS, BENEFITS].
+Sections: Who we are and what we supply, how we are organised, a glossary of 25 terms new people hear in the first week (for example RFQ, BOQ, principal, vendor, incoterms, TBE, CBE, PO, LC), your first week, who to ask for what, systems and logins, working hours and leave, safety basics, and what to do if something goes wrong.
+Keep it to 2 pages in plain language.
+Mark any fact I have not given you as [TO CONFIRM] rather than guessing.`,
+`اكتب دليل ترحيب للموظفين الجدد في باور هاوس.
+استخدم هذه المعلومات عنا: [الصق معلومات الشركة والإدارات وموقع المكتب وساعات العمل والأنظمة والمزايا].
+الأقسام: من نحن وماذا نورّد، كيف نتنظم، قاموس من 25 مصطلحًا يسمعه الجدد في الأسبوع الأول (مثل RFQ وBOQ والشركة الأم والمورد والإنكوتيرمز وTBE وCBE وPO وLC)، أسبوعك الأول، من تسأل عن ماذا، الأنظمة وحسابات الدخول، ساعات العمل والإجازات، أساسيات السلامة، وماذا تفعل إذا حدث خطأ.
+اجعله صفحتين بلغة بسيطة.
+ضع علامة [للتأكيد] على أي معلومة لم أعطها لك بدل التخمين.`
+      ],
+      f: [
+`WELCOME GUIDE
+1. Who we are · 2. How we are organised · 3. Glossary (25 terms)
+4. Your first week · 5. Who to ask for what
+6. Systems & logins · 7. Hours & leave · 8. Safety basics
+9. If something goes wrong`,
+`دليل الترحيب
+1. من نحن · 2. هيكلنا · 3. القاموس (25 مصطلحًا)
+4. أسبوعك الأول · 5. من تسأل عن ماذا
+6. الأنظمة وحسابات الدخول · 7. الساعات والإجازات · 8. أساسيات السلامة
+9. إذا حدث خطأ`
+      ]
+    }
+  ],
+  ex: {
+    s: [
+      'A new Procurement Specialist starts on Sunday. The manager wants a plan that avoids a slow first month.',
+      'يبدأ أخصائي مشتريات جديد يوم الأحد، ويريد المدير خطة تتجنب بطء الشهر الأول.'
+    ],
+    o: [
+`Result (extract)
+Days 1–30 LEARN: week 1 vendor master and approval workflow in Odoo; week 2 shadow two live RFQs end to end; week 3 meet logistics and finance; week 4 present what was learned.
+Days 31–60 CONTRIBUTE: manage 5 vendor quotations with review; build the comparison sheet.
+Days 61–90 OWN: run one tender package independently, 100% of deadlines met.
+Probation review: week 11. Evidence: RFQ log, vendor feedback, manager notes.`,
+`النتيجة (مقتطف)
+الأيام 1–30 التعلّم: الأسبوع 1 بيانات الموردين الرئيسية ومسار الموافقات في أودو؛ الأسبوع 2 متابعة طلبَي أسعار فعليين من البداية للنهاية؛ الأسبوع 3 لقاء اللوجستيات والمالية؛ الأسبوع 4 عرض ما تعلّمه.
+الأيام 31–60 المساهمة: إدارة 5 عروض موردين مع مراجعة؛ إعداد جدول المقارنة.
+الأيام 61–90 تحمّل المسؤولية: تشغيل حزمة مناقصة بشكل مستقل مع الالتزام بكل المواعيد.
+تقييم فترة الاختبار: الأسبوع 11. الأدلة: سجل طلبات الأسعار وملاحظات الموردين وملاحظات المدير.`
+    ]
+  },
+  law: [
+    ['Sign the contract and register the employee with social insurance at the start. Do not leave the employee uninsured while "waiting for paperwork".', 'وقّع العقد وسجّل الموظف في التأمينات الاجتماعية عند المباشرة. لا تترك الموظف دون تأمين "في انتظار الأوراق".'],
+    ['Probation is a maximum of 3 months and happens once with the same employer. Diary the review date in week 1.', 'فترة الاختبار 3 أشهر كحد أقصى ومرة واحدة لدى صاحب العمل نفسه. دوّن موعد التقييم في الأسبوع الأول.'],
+    ['Give a safety induction before any site visit. Record attendance.', 'قدّم توعية بالسلامة قبل أي زيارة ميدانية وسجّل الحضور.'],
+    ['Collect only the documents you need for the personal file and store them securely.', 'اجمع المستندات اللازمة للملف الشخصي فقط واحفظها بشكل آمن.']
+  ]
+});
+
+// Modules 05-06. Every text leaf is [English, Arabic].
+MODULES.push({
+  id: '05',
+  title: ['Employee Communications', 'الاتصال الداخلي مع الموظفين'],
+  tag: ['Templates for every stage', 'قوالب لكل مرحلة'],
+  intro: [
+    'Clear, human messages for announcements, changes, team updates and wellbeing, written once in both languages.',
+    'رسائل واضحة وإنسانية للإعلانات والتغييرات وتحديثات الفرق والرفاهية، تُكتب مرة واحدة باللغتين.'
+  ],
+  feed: [
+    'The facts of the news, the date it applies from, who is affected, and what you want people to do.',
+    'وقائع الخبر، وتاريخ سريانه، ومن يتأثر به، وما تريد من الموظفين فعله.'
+  ],
+  comps: [
+    {
+      t: ['Announcement templates', 'قوالب الإعلانات'],
+      d: ['New joiners, promotions, new policies, office notices.', 'تعيينات جديدة وترقيات وسياسات جديدة وإشعارات المكتب.'],
+      p: [
+`Write an internal announcement for Power House employees.
+Type: [NEW JOINER / PROMOTION / NEW POLICY / OFFICE NOTICE / HOLIDAY SCHEDULE].
+Facts: [PASTE FACTS].
+Tone: warm, direct, professional. No jargon.
+Structure: subject line, one-sentence summary, what is happening, what it means for you, what you need to do and by when, who to ask.
+Keep it under 150 words.
+Give me the email version in English and Arabic, and a 2-line version for the staff WhatsApp group.
+Check that nothing in it reveals private information about any individual.`,
+`اكتب إعلانًا داخليًا لموظفي باور هاوس.
+النوع: [تعيين جديد / ترقية / سياسة جديدة / إشعار مكتب / جدول إجازات].
+الوقائع: [الصق الوقائع].
+النبرة: دافئة ومباشرة ومهنية دون مصطلحات معقدة.
+الهيكل: سطر الموضوع، ملخص في جملة، ما الذي يحدث، ماذا يعني لك، ما المطلوب منك وبحلول متى، من تسأل.
+في أقل من 150 كلمة.
+أعطني نسخة البريد بالإنجليزية والعربية ونسخة من سطرين لمجموعة الواتساب.
+تأكد أنه لا يكشف معلومات خاصة عن أي فرد.`
+      ],
+      f: [
+`SUBJECT: [Clear and specific]
+Summary: [one sentence]
+What is happening: ...
+What it means for you: ...
+What to do, by when: ...
+Questions: [name, contact]`,
+`الموضوع: [واضح ومحدد]
+الملخص: [جملة واحدة]
+ما الذي يحدث: ...
+ماذا يعني لك: ...
+المطلوب ومتى: ...
+للاستفسار: [الاسم، وسيلة التواصل]`
+      ]
+    },
+    {
+      t: ['Change communications', 'الاتصال أثناء التغيير'],
+      d: ['A short sequence: why, what, when, support, follow-up.', 'تسلسل قصير: لماذا وماذا ومتى والدعم والمتابعة.'],
+      p: [
+`Plan the communication for this change at Power House: [DESCRIBE CHANGE, e.g. moving all customer follow-ups into Odoo CRM from [DATE]].
+Audience: [WHO IS AFFECTED]. Likely concerns: [LIST OR ASK ME TO GUESS].
+Create a 4-message sequence: 1) manager briefing before the announcement, 2) the announcement explaining why, what changes and what does not, 3) a reminder with training or support details one week later, 4) a follow-up asking for feedback after 30 days.
+For each message give the date relative to launch, sender, channel, and the full text in English and Arabic.
+Add an FAQ with the 8 questions people will really ask, including the awkward ones.`,
+`خطط للاتصال حول هذا التغيير في باور هاوس: [صِف التغيير، مثل نقل متابعات العملاء كلها إلى أودو CRM اعتبارًا من [التاريخ]].
+الفئة المستهدفة: [من يتأثر]. المخاوف المحتملة: [اذكرها أو اطلب مني توقعها].
+أنشئ تسلسلًا من 4 رسائل: 1) إحاطة المديرين قبل الإعلان، 2) الإعلان الذي يشرح لماذا وما الذي يتغير وما الذي لا يتغير، 3) تذكير بتفاصيل التدريب أو الدعم بعد أسبوع، 4) متابعة تطلب الملاحظات بعد 30 يومًا.
+لكل رسالة اذكر التاريخ نسبةً إلى الإطلاق والمرسل والقناة والنص الكامل بالإنجليزية والعربية.
+أضف أسئلة شائعة تضم 8 أسئلة سيطرحها الموظفون فعلًا، بما فيها المحرجة.`
+      ],
+      f: [
+`CHANGE PLAN — [change]
+T-3 days  Managers briefed (talking points)
+T-0       Announcement: why · what changes · what does not
+T+7 days  Reminder: training and support
+T+30 days Feedback request
+FAQ: 8 questions with answers`,
+`خطة التغيير — [التغيير]
+قبل 3 أيام  إحاطة المديرين (نقاط الحديث)
+يوم الإطلاق  الإعلان: لماذا · ما الذي يتغير · ما الذي لا يتغير
+بعد 7 أيام   تذكير: التدريب والدعم
+بعد 30 يومًا طلب الملاحظات
+الأسئلة الشائعة: 8 أسئلة بإجاباتها`
+      ]
+    },
+    {
+      t: ['Team updates', 'تحديثات الفريق'],
+      d: ['A weekly or monthly note people actually read.', 'نشرة أسبوعية أو شهرية يقرؤها الناس فعلًا.'],
+      p: [
+`Turn these notes into a team update for [TEAM]: [PASTE NOTES: wins, tenders submitted or won, delays, people news, priorities, deadlines].
+Format: 3 headline lines, then "What went well", "What needs attention", "Next two weeks", "Thank you".
+Keep it under 200 words. Use plain numbers (for example "6 offers submitted, 4 on time").
+Be honest about delays and say who owns the fix.
+Provide English and Arabic versions.`,
+`حوّل هذه الملاحظات إلى تحديث لفريق [الفريق]: [الصق الملاحظات: الإنجازات، المناقصات المقدمة أو الفائزة، التأخيرات، أخبار الأشخاص، الأولويات، المواعيد].
+الشكل: 3 أسطر رئيسية، ثم "ما سار جيدًا"، "ما يحتاج انتباهًا"، "الأسبوعان القادمان"، "شكرًا".
+في أقل من 200 كلمة. استخدم أرقامًا بسيطة (مثل "6 عروض مقدمة، 4 في موعدها").
+كن صريحًا بشأن التأخيرات وحدّد من يتولى الحل.
+قدّم نسختين بالإنجليزية والعربية.`
+      ],
+      f: [
+`TEAM UPDATE — [team] · [week/month]
+Headlines (3)
+What went well
+What needs attention (owner)
+Next two weeks
+Thank you`,
+`تحديث الفريق — [الفريق] · [الأسبوع/الشهر]
+العناوين الرئيسية (3)
+ما سار جيدًا
+ما يحتاج انتباهًا (المسؤول)
+الأسبوعان القادمان
+شكرًا`
+      ]
+    },
+    {
+      t: ['Employee wellbeing messages', 'رسائل رفاهية الموظفين'],
+      d: ['Supportive messages for pressure periods, Ramadan, and long site rotations.', 'رسائل داعمة لفترات الضغط ورمضان والتناوب الطويل في المواقع.'],
+      p: [
+`Write a wellbeing message from [SENDER] to [AUDIENCE] for this situation: [e.g. tender deadline season / Ramadan working hours / long site rotation].
+It must be sincere, specific and short (under 120 words). Avoid slogans and avoid promising things the company has not approved.
+Include one concrete action the company is taking (for example a protected lunch break, flexible start, a day to rest after a rush) and one thing employees can do.
+Say clearly who they can speak to confidentially.
+Produce English and Arabic versions.
+Do not mention or guess any individual's health or personal circumstances.`,
+`اكتب رسالة رفاهية من [المرسل] إلى [الفئة] بخصوص هذا الموقف: [مثل موسم مواعيد المناقصات / ساعات العمل في رمضان / تناوب طويل في المواقع].
+يجب أن تكون صادقة ومحددة وقصيرة (أقل من 120 كلمة). تجنّب الشعارات ولا تعد بما لم تعتمده الشركة.
+اذكر إجراءً ملموسًا تتخذه الشركة (مثل استراحة غداء محمية أو بدء مرن أو يوم راحة بعد ضغط العمل) وشيئًا يمكن للموظفين فعله.
+اذكر بوضوح من يمكنهم التحدث إليه بسرية.
+قدّم نسختين بالإنجليزية والعربية.
+لا تذكر ولا تخمّن أي ظروف صحية أو شخصية لأي فرد.`
+      ],
+      f: [
+`WELLBEING MESSAGE
+Why now (1 sentence)
+What the company is doing (1 concrete action)
+What you can do (1 action)
+Who to talk to, confidentially
+Thank you`,
+`رسالة الرفاهية
+لماذا الآن (جملة)
+ما تفعله الشركة (إجراء ملموس)
+ما يمكنك فعله (إجراء)
+من تتحدث إليه بسرية
+شكرًا`
+      ]
+    }
+  ],
+  ex: {
+    s: [
+      'Management decides that every client follow-up must be logged in Odoo CRM from the first of next month. Sales is worried it means extra work.',
+      'قررت الإدارة تسجيل كل متابعات العملاء في أودو CRM اعتبارًا من أول الشهر القادم، وفريق المبيعات قلق من أنه عمل إضافي.'
+    ],
+    o: [
+`Result (extract)
+Subject: From 1 December, client follow-ups live in Odoo
+Why: when we cannot see the full history, we repeat questions to clients and lose tender context.
+What changes: log calls and emails in Odoo within 24 hours. What does not change: how you speak to clients.
+Support: two 45-minute sessions in week 1 and a short guide in Arabic.
+FAQ: "Is this to monitor me?" It is to protect continuity when someone is on leave or travelling.`,
+`النتيجة (مقتطف)
+الموضوع: ابتداءً من 1 ديسمبر، متابعات العملاء في أودو
+لماذا: عندما لا نرى السجل كاملًا نكرر الأسئلة على العملاء ونفقد سياق المناقصات.
+ما يتغير: تسجيل المكالمات والرسائل في أودو خلال 24 ساعة. ما لا يتغير: طريقة حديثك مع العملاء.
+الدعم: جلستان مدة كل منهما 45 دقيقة في الأسبوع الأول ودليل مختصر بالعربية.
+سؤال شائع: "هل الهدف مراقبتي؟" الهدف حماية استمرارية العمل عند إجازة أحد الزملاء أو سفره.`
+    ]
+  },
+  law: [
+    ['Changes that affect contract terms (pay, hours, location, duties) cannot be imposed by announcement alone. Check the contract and agree changes properly.', 'التغييرات التي تمس شروط العقد (الأجر، الساعات، المكان، المهام) لا تُفرض بإعلان فقط. راجع العقد واتفق على التغيير بالطريقة الصحيحة.'],
+    ['Never announce a disciplinary action, health matter or personal situation to a group.', 'لا تعلن أبدًا إجراءً تأديبيًا أو أمرًا صحيًا أو وضعًا شخصيًا أمام مجموعة.'],
+    ['Check the official rules for Ramadan working hours and public holiday dates before you publish a schedule.', 'راجع القواعد الرسمية لساعات العمل في رمضان ومواعيد الإجازات الرسمية قبل نشر أي جدول.'],
+    ['Use official company channels for formal notices so there is a record.', 'استخدم قنوات الشركة الرسمية للإشعارات الرسمية ليبقى لها سجل.']
+  ]
+});
+
+MODULES.push({
+  id: '06',
+  title: ['Training Plans', 'خطط التدريب'],
+  tag: ['Develop skills and capabilities', 'طوّر المهارات والقدرات'],
+  intro: [
+    'Link training to the work: what each role must be able to do, where the gaps are, and how to close them within budget.',
+    'اربط التدريب بالعمل: ما الذي يجب أن يتقنه كل دور، وأين الفجوات، وكيف تُسدّ ضمن الميزانية.'
+  ],
+  feed: [
+    'Role list, performance review themes, training budget, and any compliance training that is mandatory.',
+    'قائمة الأدوار، ومحاور تقييمات الأداء، وميزانية التدريب، وأي تدريب إلزامي.'
+  ],
+  comps: [
+    {
+      t: ['Training plan template', 'نموذج خطة التدريب'],
+      d: ['One plan per team: needs, programme, budget, measures.', 'خطة لكل فريق: الاحتياجات والبرنامج والميزانية والمقاييس.'],
+      p: [
+`Create an annual training plan for [TEAM] at Power House.
+Inputs: team roles and headcount [LIST]; skill gaps seen in reviews and tenders [LIST]; training budget [AMOUNT] EGP; mandatory training [e.g. safety, anti-corruption, data protection].
+Output: training needs analysis, a quarter-by-quarter programme (topic, format, duration, who attends, cost estimate, provider type), and the business measure each course should improve (for example fewer technical clarifications on tenders, faster vendor onboarding).
+Prioritise: what is mandatory, what protects revenue, what is nice to have.
+Include how we check, 3 months after each course, that it changed behaviour.`,
+`أنشئ خطة تدريب سنوية لفريق [الفريق] في باور هاوس.
+المدخلات: أدوار الفريق وعدده [اذكرها]؛ فجوات المهارات الظاهرة في التقييمات والمناقصات [اذكرها]؛ ميزانية التدريب [المبلغ] جنيه؛ التدريب الإلزامي [مثل السلامة، مكافحة الفساد، حماية البيانات].
+المخرجات: تحليل الاحتياجات التدريبية، وبرنامج ربع سنوي (الموضوع، الصيغة، المدة، الحضور، التكلفة التقديرية، نوع المزوّد)، والمقياس التجاري الذي ينبغي أن تحسّنه كل دورة (مثل تقليل الاستفسارات الفنية في المناقصات أو تسريع تسجيل الموردين).
+رتّب الأولويات: الإلزامي، ما يحمي الإيرادات، ما هو مفضّل.
+أضف كيف نتحقق بعد 3 أشهر من كل دورة أنها غيّرت السلوك.`
+      ],
+      f: [
+`TRAINING PLAN — [team] · [year]
+Need | Quarter | Format | Who | Cost (EGP) | Business measure | Check at +3 months
+Mandatory: ...
+Revenue-protecting: ...
+Nice to have: ...
+Budget total vs cap`,
+`خطة التدريب — [الفريق] · [السنة]
+الاحتياج | الربع | الصيغة | الحضور | التكلفة (جنيه) | المقياس التجاري | التحقق بعد 3 أشهر
+إلزامي: ...
+يحمي الإيرادات: ...
