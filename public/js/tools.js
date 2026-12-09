@@ -1357,6 +1357,294 @@
     }
   };
 
+  // ---------- Training (06) and employee feedback (09) ----------
+  var QTR = [{ v: 'q1', l: ['Q1', 'الربع 1'] }, { v: 'q2', l: ['Q2', 'الربع 2'] }, { v: 'q3', l: ['Q3', 'الربع 3'] }, { v: 'q4', l: ['Q4', 'الربع 4'] }];
+  var QEND = { q1: '03-31', q2: '06-30', q3: '09-30', q4: '12-31' };
+  var PRIO = [{ v: 'mand', l: ['Mandatory', 'إلزامي'] }, { v: 'rev', l: ['Revenue-protecting', 'يحمي الإيرادات'] }, { v: 'nice', l: ['Nice to have', 'مفضّل'] }];
+  PH.calc.trainPlan = function (rows, budget) {
+    var cap = num(budget), tot = 0, by = { mand: 0, rev: 0, nice: 0 };
+    nonEmpty(rows, 'need').forEach(function (r) { var c = num(r.cost); if (isFinite(c)) { tot += c; if (by[r.prio] != null) by[r.prio] += c; } });
+    return { total: r2(tot), by: by, cap: isFinite(cap) ? cap : null, over: isFinite(cap) ? r2(Math.max(0, tot - cap)) : 0, mandOnly: by.mand };
+  };
+  PH.calc.checkDate = function (year, q) { return QEND[q] && year ? addMonths(year + '-' + QEND[q], 3) : ''; };
+
+  CUR['06-1'] = {
+    qualifier: function (v) { return v.team; }, hasCalc: true,
+    fields: [
+      F('team', 'Team', 'الفريق', { required: true, max: 80, example: ['Tendering', 'المناقصات'] }), F('year', 'Year', 'السنة', { type: 'number', required: true, min: 2024, max: 2040, example: ['2027', '2027'] }),
+      F('roles', 'Team roles and headcount', 'أدوار الفريق وعددهم', { type: 'textarea', max: 600, example: ['4 tendering engineers, 1 coordinator', '4 مهندسي مناقصات ومنسق واحد'] }),
+      F('gaps', 'Skill gaps seen in reviews and tenders', 'فجوات المهارات من التقييمات والمناقصات', { type: 'textarea', max: 600, example: ['Commercial bid evaluation; technical clarifications', 'تقييم العروض التجارية والاستيضاحات الفنية'] }),
+      F('budget', 'Training budget cap (EGP)', 'سقف ميزانية التدريب (جنيه)', { type: 'number', required: true, min: 0, max: 1e8, example: ['60000', '60000'] }), F('mandatory', 'Mandatory training', 'التدريب الإلزامي', { max: 200, example: ['Safety, anti-corruption, data protection', 'السلامة ومكافحة الفساد وحماية البيانات'] }),
+      F('courses', 'Training programme', 'برنامج التدريب', { type: 'rows', required: true, minRows: 1, maxRows: 20, columns: [
+        { key: 'need', label: ['Training need', 'الاحتياج التدريبي'], type: 'text', max: 120 }, { key: 'prio', label: ['Priority', 'الأولوية'], type: 'select', options: PRIO }, { key: 'q', label: ['Quarter', 'الربع'], type: 'select', options: QTR }, { key: 'format', label: ['Format / provider type', 'الصيغة / نوع المزوّد'], type: 'text', max: 80 },
+        { key: 'who', label: ['Who attends', 'الحضور'], type: 'text', max: 80 }, { key: 'cost', label: ['Cost (EGP)', 'التكلفة (جنيه)'], type: 'number', min: 0, max: 1e8 }, { key: 'measure', label: ['Business measure it should improve', 'المؤشر الذي يجب أن يتحسن'], type: 'text', max: 160 }] })
+    ],
+    example: { courses: [{ need: ['Anti-corruption awareness', 'التوعية بمكافحة الفساد'], prio: 'mand', q: 'q1', format: ['Internal session', 'جلسة داخلية'], who: ['All team', 'كل الفريق'], cost: '0', measure: ['100% completion', 'إتمام 100٪'] }, { need: ['Commercial bid evaluation', 'تقييم العروض التجارية'], prio: 'rev', q: 'q2', format: ['External course', 'دورة خارجية'], who: ['2 engineers', 'مهندسان'], cost: '30000', measure: ['Fewer commercial clarifications on tenders', 'استيضاحات تجارية أقل في المناقصات'] }, { need: ['Business English writing', 'الكتابة التجارية بالإنجليزية'], prio: 'nice', q: 'q3', format: ['Online course', 'دورة إلكترونية'], who: ['Coordinator', 'المنسق'], cost: '8000', measure: ['Fewer rewrites of offer letters', 'إعادة صياغة أقل لخطابات العروض'] }] },
+    slotLabels: [['Team', 'الفريق'], ['Roles and headcount, and skill gaps', 'الأدوار والفجوات'], ['Budget (EGP)', 'الميزانية (جنيه)'], ['Mandatory training', 'التدريب الإلزامي']],
+    slots: function (v) { return [v.team, [v.roles, v.gaps].filter(Boolean).join('; '), v.budget, v.mandatory]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.trainPlan(v.courses, v.budget); return c.total || c.cap != null ? t('Total ' + c.total + ' of ' + (c.cap == null ? '?' : c.cap) + ' EGP' + (c.over ? ' · over by ' + c.over + ' ⚠' : ' ✓'), 'الإجمالي ' + c.total + ' من ' + (c.cap == null ? '؟' : c.cap) + ' جنيه' + (c.over ? ' · تجاوز بمقدار ' + c.over + ' ⚠' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], c = PH.calc.trainPlan(v.courses, v.budget), rows = nonEmpty(v.courses, 'need');
+      o.push('# ' + t('Training plan', 'خطة التدريب') + ' — ' + plain(v.team) + ' · ' + (v.year || ''));
+      if (v.roles || v.gaps) o.push('## ' + t('Training needs', 'تحليل الاحتياجات'), bullets([v.roles ? t('Roles: ', 'الأدوار: ') + v.roles : '', v.gaps ? t('Skill gaps: ', 'الفجوات: ') + v.gaps : '', v.mandatory ? t('Mandatory: ', 'الإلزامي: ') + v.mandatory : ''].filter(Boolean).join('\n')));
+      ['mand', 'rev', 'nice'].forEach(function (p) {
+        var rs = rows.filter(function (r) { return r.prio === p; }); if (!rs.length) return;
+        o.push('## ' + opt(PRIO, p, l), tableLines([[t('Need', 'الاحتياج'), t('Quarter', 'الربع'), t('Format', 'الصيغة'), t('Who', 'الحضور'), t('Cost (EGP)', 'التكلفة (جنيه)'), t('Business measure', 'المؤشر'), t('Behaviour check at +3 months', 'فحص السلوك بعد 3 أشهر')]].concat(rs.map(function (r) { return [r.need, r.q ? opt(QTR, r.q, l) : '', r.format, r.who, r.cost, r.measure, D(PH.calc.checkDate(v.year, r.q), l)]; }))));
+      });
+      var un = rows.filter(function (r) { return !PRIO.some(function (p) { return p.v === r.prio; }); }); if (un.length) o.push('## ' + t('Priority not set', 'الأولوية غير محددة'), bullets(un.map(function (r) { return r.need; }).join('\n')));
+      o.push('## ' + t('Budget', 'الميزانية'), tableLines([[t('Item', 'البند'), t('EGP', 'جنيه')], [opt(PRIO, 'mand', l), String(c.by.mand)], [opt(PRIO, 'rev', l), String(c.by.rev)], [opt(PRIO, 'nice', l), String(c.by.nice)], [t('Total', 'الإجمالي'), String(c.total)], [t('Cap', 'السقف'), c.cap == null ? '' : String(c.cap)], [t('Over cap', 'تجاوز السقف'), String(c.over)]]));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.courses, 'courses', 'need', ['prio', 'q', 'format', 'who', 'cost', 'measure'], t('Describe the training need.', 'صِف الاحتياج التدريبي.')).concat(numRange(v.courses, 'courses', 'cost', 0, 1e8, t('Enter 0 or more.', 'أدخل 0 أو أكثر.'))), w = [], c = PH.calc.trainPlan(v.courses, v.budget);
+      (v.courses || []).forEach(function (r, i) { if (r.need && !r.prio) e.push({ key: 'courses', row: i, col: 'prio', msg: t('Choose a priority.', 'اختر الأولوية.') }); if (r.need && !r.measure) e.push({ key: 'courses', row: i, col: 'measure', msg: t('Name the business measure this course should improve.', 'اذكر المؤشر الذي يجب أن تحسّنه هذه الدورة.') }); });
+      if (!e.length) { if (c.over) w.push(t('The plan is ' + c.over + ' EGP over the budget cap. Move or cut nice-to-have items first.', 'الخطة تتجاوز السقف بمقدار ' + c.over + ' جنيه. انقل أو احذف البنود المفضّلة أولًا.')); if (v.mandatory && !nonEmpty(v.courses, 'need').some(function (r) { return r.prio === 'mand'; })) w.push(t('Mandatory training is listed but no course is marked mandatory.', 'التدريب الإلزامي مذكور لكن لا توجد دورة مصنفة إلزامية.')); if (c.cap != null && c.mandOnly > c.cap) w.push(t('Mandatory courses alone exceed the budget.', 'الدورات الإلزامية وحدها تتجاوز الميزانية.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  var LVL = [['Starter', 'مبتدئ'], ['Competent', 'كفء'], ['Expert', 'خبير']];
+  CUR['06-2'] = {
+    qualifier: function (v) { return v.role; },
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('grid', 'Competency grid (6 to 8 competencies)', 'شبكة الكفاءات (من 6 إلى 8 كفاءات)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [
+        { key: 'comp', label: ['Competency', 'الكفاءة'], type: 'text', max: 80 }, { key: 'starter', label: ['Starter looks like', 'المبتدئ يبدو كـ'], type: 'text', max: 220 }, { key: 'competent', label: ['Competent looks like', 'الكفء يبدو كـ'], type: 'text', max: 220 },
+        { key: 'expert', label: ['Expert looks like', 'الخبير يبدو كـ'], type: 'text', max: 220 }, { key: 'up', label: ['Fastest way to move up one level', 'أسرع طريقة للارتقاء مستوى'], type: 'text', max: 200 }] })
+    ],
+    example: { grid: [{ comp: ['Reading technical datasheets', 'قراءة أوراق البيانات الفنية'], starter: ['Finds the model number but misses the limits', 'يجد رقم الموديل لكنه يغفل الحدود'], competent: ['Checks every limit against the RFQ', 'يطابق كل حد مع طلب العرض'], expert: ['Spots conflicts between datasheet and spec', 'يكتشف التعارض بين ورقة البيانات والمواصفة'], up: ['Shadow a senior on two RFQs', 'مرافقة خبير في طلبين'] }] },
+    slotLabels: [['Role', 'الوظيفة']], slots: function (v) { return [v.role]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.grid, 'comp').length; return n ? t(n + ' competencies' + (n >= 6 && n <= 8 ? ' ✓' : ' (aim for 6 to 8)'), n + ' كفاءات' + (n >= 6 && n <= 8 ? ' ✓' : ' (المستهدف من 6 إلى 8)')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], g = nonEmpty(v.grid, 'comp');
+      o.push('# ' + t('Competency grid', 'شبكة الكفاءات') + ' — ' + plain(v.role));
+      o.push(tableLines([[t('Competency', 'الكفاءة'), t('Starter', 'مبتدئ'), t('Competent', 'كفء'), t('Expert', 'خبير'), t('How to move up', 'كيف ترتقي')]].concat(g.map(function (r) { return [r.comp, r.starter, r.competent, r.expert, r.up]; }))));
+      o.push('## ' + t('Self-assessment', 'التقييم الذاتي'), t('Score each competency 1 (Starter), 2 (Competent) or 3 (Expert) and give one example. Bring this to your development conversation.', 'قيّم كل كفاءة 1 (مبتدئ) أو 2 (كفء) أو 3 (خبير) واذكر مثالًا واحدًا. أحضر هذه الورقة إلى حوار التطوير.'));
+      o.push(tableLines([[t('Competency', 'الكفاءة'), t('Score (1–3)', 'الدرجة (1–3)'), t('One example', 'مثال واحد')]].concat(g.map(function (r) { return [r.comp, '', '']; }))));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.grid, 'grid', 'comp', ['starter', 'competent', 'expert', 'up'], t('Name the competency.', 'اذكر الكفاءة.')), w = [], n = nonEmpty(v.grid, 'comp').length;
+      if (!e.length) { (v.grid || []).forEach(function (r) { if (r.comp && (!r.starter || !r.competent || !r.expert)) { if (w.length < 4) w.push(t('"' + r.comp + '" needs all three levels described in observable behaviour.', '"' + r.comp + '" يحتاج وصف المستويات الثلاثة بسلوك ملاحظ.')); } }); if (n && (n < 6 || n > 8)) w.push(t('You have ' + n + ' competencies. Aim for 6 to 8.', 'لديك ' + n + ' كفاءات والمستهدف من 6 إلى 8.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  PH.calc.pathCheck = function (stages) {
+    var ends = nonEmpty(stages, 'name').map(function (s) { return num(s.endMonth); }), ok = ends.every(isFinite), inc = ends.every(function (x, i) { return i === 0 || x > ends[i - 1]; });
+    return { ends: ends, valid: ok, increasing: inc, last: ends.length ? ends[ends.length - 1] : null };
+  };
+  PH.calc.overpromise = function (text) { return /guarantee|will be promoted|automatic(ally)? promot|definitely promot|promised/i.test(String(text || '')) || /نضمن|ضمان|ستتم ترقيتك|ترقية مضمونة|ترقية تلقائية/.test(String(text || '')); };
+  CUR['06-3'] = {
+    qualifier: function (v) { return v.current + ' → ' + v.next; },
+    fields: [
+      F('current', 'Current role', 'الوظيفة الحالية', { required: true, max: 80, example: ['Tendering Engineer', 'مهندس مناقصات'] }), F('next', 'Next role', 'الوظيفة التالية', { required: true, max: 80, example: ['Senior Tendering Engineer', 'مهندس مناقصات أول'] }),
+      F('gap', 'Gap between the two roles', 'الفجوة بين الوظيفتين', { type: 'textarea', required: true, max: 700, example: ['Leads bids end to end; negotiates with vendors; mentors juniors', 'يقود العطاءات من البداية للنهاية ويتفاوض مع الموردين ويرشد الأحدث'] }),
+      F('stages', 'Stages (12 to 24 months in total)', 'المراحل (12 إلى 24 شهرًا إجمالًا)', { type: 'rows', required: true, minRows: 1, maxRows: 4, columns: [
+        { key: 'name', label: ['Stage', 'المرحلة'], type: 'text', max: 60 }, { key: 'endMonth', label: ['Ends at month', 'تنتهي عند الشهر'], type: 'number', min: 1, max: 36 }, { key: 'skills', label: ['Skills to build', 'مهارات للبناء'], type: 'text', max: 200 }, { key: 'exp', label: ['Experiences to get', 'خبرات للحصول عليها'], type: 'text', max: 200 },
+        { key: 'learn', label: ['Learning to take', 'التعلّم'], type: 'text', max: 200 }, { key: 'evidence', label: ['Evidence of readiness', 'دليل الجاهزية'], type: 'text', max: 200 }, { key: 'mentor', label: ['Mentor type', 'نوع المرشد'], type: 'text', max: 100 }] }),
+      F('lateral', 'One lateral option', 'مسار أفقي واحد', { type: 'textarea', max: 500, example: ['Tendering to procurement or account management', 'من المناقصات إلى المشتريات أو إدارة الحسابات'] }),
+      F('promise', 'What we can and cannot promise', 'ما يمكننا وما لا يمكننا الوعد به', { type: 'textarea', required: true, max: 700, example: ['We can offer projects, training and mentoring. Promotion depends on readiness evidence and an open role; we cannot give dates.', 'نوفر مشروعات وتدريبًا وإرشادًا. والترقية تعتمد على أدلة الجاهزية ووجود شاغر ولا نعد بمواعيد.'] })
+    ],
+    defaults: { stages: [{ name: ['Stage 1', 'المرحلة 1'], endMonth: '6' }, { name: ['Stage 2', 'المرحلة 2'], endMonth: '12' }, { name: ['Stage 3', 'المرحلة 3'], endMonth: '24' }] },
+    slotLabels: [['Current role', 'الوظيفة الحالية'], ['Next role', 'الوظيفة التالية']], slots: function (v) { return [v.current, v.next]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.pathCheck(v.stages); return c.last != null && c.valid ? t('Path length: ' + c.last + ' months' + (c.last >= 12 && c.last <= 24 ? ' ✓' : ' (aim for 12 to 24)'), 'مدة المسار: ' + c.last + ' شهرًا' + (c.last >= 12 && c.last <= 24 ? ' ✓' : ' (المستهدف من 12 إلى 24)')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], prev = 0;
+      o.push('# ' + t('Development path', 'مسار التطوير') + ' — ' + plain(v.current) + ' → ' + plain(v.next));
+      o.push('## ' + t('Gap', 'الفجوة'), plain(v.gap));
+      nonEmpty(v.stages, 'name').forEach(function (s, i) {
+        var e = num(s.endMonth); o.push('## ' + plain(s.name) + (isFinite(e) ? ' (' + prev + '–' + e + t(' months)', ' شهرًا)') : ''));
+        o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Skills to build', 'مهارات للبناء'), s.skills || ''], [t('Experiences', 'الخبرات'), s.exp || ''], [t('Learning', 'التعلّم'), s.learn || ''], [t('Evidence of readiness', 'دليل الجاهزية'), s.evidence || ''], [t('Mentor type', 'نوع المرشد'), s.mentor || '']].filter(function (r, k) { return k === 0 || r[1]; })));
+        if (isFinite(e)) prev = e;
+      });
+      if (v.lateral) o.push('## ' + t('Lateral option', 'المسار الأفقي'), plain(v.lateral));
+      o.push('## ' + t('What we can and cannot promise', 'ما يمكننا وما لا يمكننا الوعد به'), plain(v.promise));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.stages, 'stages', 'name', ['endMonth', 'skills', 'exp', 'learn', 'evidence', 'mentor'], t('Name the stage.', 'اذكر المرحلة.')).concat(numRange(v.stages, 'stages', 'endMonth', 1, 36, t('Enter a month from 1 to 36.', 'أدخل شهرًا من 1 إلى 36.'))), w = [];
+      if (!e.length) { var c = PH.calc.pathCheck(v.stages); if (!c.valid) e.push({ key: 'stages', msg: t('Give an end month for every stage.', 'حدد شهر النهاية لكل مرحلة.') }); else if (!c.increasing) e.push({ key: 'stages', msg: t('Stages must end in increasing order of months.', 'يجب أن تنتهي المراحل بترتيب تصاعدي للأشهر.') }); else if (c.last < 12 || c.last > 24) w.push(t('The path is ' + c.last + ' months. Aim for 12 to 24.', 'المسار ' + c.last + ' شهرًا والمستهدف من 12 إلى 24.')); }
+      if (PH.calc.overpromise(v.promise)) w.push(t('The promise section sounds like a guarantee. Say what depends on readiness and open roles.', 'قسم الوعود يبدو كضمان. اذكر ما يعتمد على الجاهزية والشواغر.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
+  var RTYPE = [{ v: 'internal', l: ['Internal knowledge', 'معرفة داخلية'] }, { v: 'vendor', l: ['Principal / vendor training', 'تدريب المورّد'] }, { v: 'course', l: ['Short online course', 'دورة إلكترونية قصيرة'] }, { v: 'book', l: ['Book or article', 'كتاب أو مقال'] }, { v: 'task', l: ['Practice task', 'مهمة تطبيقية'] }];
+  var VER = [{ v: 'yes', l: ['Verified', 'تم التحقق'] }, { v: 'no', l: ['TO VERIFY', 'للتحقق'] }];
+  PH.calc.library = function (rows) {
+    var by = {}, hours = 0, cost = 0;
+    nonEmpty(rows, 'topic').forEach(function (r) { var k = PH.norm(r.topic); by[k] = by[k] || { name: r.topic, n: 0, types: {} }; by[k].n++; if (r.type) by[k].types[r.type] = 1; var h = num(r.hours), c = num(r.cost); if (isFinite(h)) hours += h; if (isFinite(c)) cost += c; });
+    return { topics: Object.keys(by).map(function (k) { return { name: by[k].name, n: by[k].n, kinds: Object.keys(by[k].types).length }; }), hours: r2(hours), cost: r2(cost) };
+  };
+  CUR['06-4'] = {
+    qualifier: function (v) { return v.team; }, hasCalc: true,
+    fields: [
+      F('team', 'Team or role', 'الفريق أو الوظيفة', { required: true, max: 80, example: ['Tendering team', 'فريق المناقصات'] }),
+      F('res', 'Resources (3 per topic, of different types)', 'المصادر (3 لكل موضوع بأنواع مختلفة)', { type: 'rows', required: true, minRows: 1, maxRows: 40, columns: [
+        { key: 'topic', label: ['Topic', 'الموضوع'], type: 'text', max: 80 }, { key: 'resource', label: ['Resource (or the kind to look for)', 'المصدر (أو نوعه المطلوب)'], type: 'text', max: 160 }, { key: 'type', label: ['Type', 'النوع'], type: 'select', options: RTYPE },
+        { key: 'hours', label: ['Hours', 'الساعات'], type: 'number', min: 0, max: 500 }, { key: 'cost', label: ['Cost (EGP, 0 if free)', 'التكلفة (جنيه، 0 إن كان مجانيًا)'], type: 'number', min: 0, max: 1e7 }, { key: 'ver', label: ['Verified to exist?', 'تم التحقق من وجوده؟'], type: 'select', options: VER }] }),
+      F('hours', 'Protected learning hours per week', 'ساعات التعلم المحمية أسبوعيًا', { type: 'number', min: 0, max: 20, example: ['2', '2'] }), F('tool', 'Where learning time is logged', 'أين يُسجَّل وقت التعلم', { max: 80, example: ['Odoo timesheet', 'جدول الوقت في أودو'] })
+    ],
+    example: { res: [{ topic: ['Commercial terms and incoterms', 'الشروط التجارية والإنكوترمز'], resource: ['Internal walk-through of a past shipment file', 'شرح داخلي لملف شحنة سابقة'], type: 'internal', hours: '3', cost: '0', ver: 'yes' }, { topic: ['Commercial terms and incoterms', 'الشروط التجارية والإنكوترمز'], resource: ['A short online course on incoterms (look for one)', 'دورة إلكترونية قصيرة عن الإنكوترمز (يُبحث عنها)'], type: 'course', hours: '4', cost: '1500', ver: 'no' }, { topic: ['Commercial terms and incoterms', 'الشروط التجارية والإنكوترمز'], resource: ['Practice task: price one RFQ under two incoterms', 'مهمة: تسعير طلب بشرطين مختلفين'], type: 'task', hours: '2', cost: '0', ver: 'yes' }] },
+    slotLabels: [['Team or role', 'الفريق أو الوظيفة']], slots: function (v) { return [v.team]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.library(v.res); return c.topics.length ? t(c.topics.length + ' topic(s), ' + c.hours + ' hours, ' + c.cost + ' EGP', c.topics.length + ' موضوع، ' + c.hours + ' ساعة، ' + c.cost + ' جنيه') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], r = nonEmpty(v.res, 'topic');
+      o.push('# ' + t('Learning library', 'مكتبة التعلم') + ' — ' + plain(v.team));
+      o.push(tableLines([[t('Topic', 'الموضوع'), t('Resource', 'المصدر'), t('Type', 'النوع'), t('Hours', 'الساعات'), t('Cost (EGP)', 'التكلفة (جنيه)'), t('Free?', 'مجاني؟'), t('Verified', 'التحقق')]].concat(r.map(function (x) { var c = num(x.cost); return [x.topic, x.resource, x.type ? opt(RTYPE, x.type, l) : '', x.hours, x.cost, isFinite(c) ? (c === 0 ? t('Yes', 'نعم') : t('No', 'لا')) : '', x.ver === 'yes' ? t('Verified', 'تم التحقق') : t('[TO VERIFY]', '[للتحقق]')]; }))));
+      o.push('## ' + t('Weekly learning habit', 'عادة التعلم الأسبوعية'), (v.hours || '2') + t(' protected hours a week, logged in ', ' ساعات محمية أسبوعيًا، تُسجَّل في ') + (v.tool || t('[add tool]', '[أضف الأداة]')));
+      o.push(t('Resources marked TO VERIFY are descriptions of what to look for. Confirm they exist before sharing.', 'المصادر المعلّمة للتحقق هي وصف لما يُبحث عنه. تأكد من وجودها قبل المشاركة.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.res, 'res', 'topic', ['resource', 'type', 'hours', 'cost', 'ver'], t('Name the topic.', 'اذكر الموضوع.')).concat(numRange(v.res, 'res', 'hours', 0, 500, t('Enter 0 to 500.', 'أدخل من 0 إلى 500.')), numRange(v.res, 'res', 'cost', 0, 1e7, t('Enter 0 or more.', 'أدخل 0 أو أكثر.'))), w = [];
+      (v.res || []).forEach(function (r, i) { if (r.topic && !r.resource) e.push({ key: 'res', row: i, col: 'resource', msg: t('Describe the resource, or the kind to look for.', 'صِف المصدر أو نوعه المطلوب.') }); if (/https?:\/\/|www\./i.test(r.resource || '') && r.ver !== 'yes') w.push(t('"' + r.topic + '" has a link that is not marked verified. Do not invent URLs.', '"' + r.topic + '" فيه رابط غير مؤكد. لا تخترع روابط.')); });
+      if (!e.length) { PH.calc.library(v.res).topics.forEach(function (x) { if (x.n < 3 || x.kinds < 3) w.push(t('"' + x.name + '": ' + x.n + ' resource(s) of ' + x.kinds + ' type(s). Aim for 3 of different types.', '"' + x.name + '": ' + x.n + ' مصدر من ' + x.kinds + ' نوع. المستهدف 3 بأنواع مختلفة.')); }); var u = nonEmpty(v.res, 'topic').filter(function (r) { return r.ver !== 'yes'; }).length; if (u) w.push(t(u + ' resource(s) are marked TO VERIFY.', u + ' مصدر مُعلَّم للتحقق.')); }
+      return { errors: e, warnings: w.slice(0, 6) };
+    }
+  };
+
+  // --- 09 employee feedback ---
+  var STYPE = [{ v: 'annual', l: ['Annual engagement', 'المشاركة السنوية'] }, { v: 'onboard', l: ['Onboarding 30-day', 'التهيئة بعد 30 يومًا'] }, { v: 'exit', l: ['Exit', 'الخروج'] }];
+  var LEADING = /don'?t you agree|obviously|clearly|everyone knows|as you know|how great|isn'?t it|wouldn'?t you|ألا توافق|بالطبع|من الواضح|كما تعلم/i;
+  PH.calc.surveyTime = function (qs, open) { var n = nonEmpty(qs, 'q').length; return { scale: n, open: open, minutes: r2(n * 0.3 + open * 1.5), reverse: nonEmpty(qs, 'q').filter(function (r) { return r.rev === 'yes'; }).length }; };
+  CUR['09-1'] = {
+    qualifier: function (v) { return opt(STYPE, v.type, 'en'); }, hasCalc: true,
+    fields: [
+      F('type', 'Survey type', 'نوع الاستبيان', { type: 'select', required: true, options: STYPE }),
+      F('qs', 'Scale questions (5-point agreement)', 'أسئلة المقياس (اتفاق من 5 درجات)', { type: 'rows', required: true, minRows: 1, maxRows: 40, columns: [{ key: 'theme', label: ['Theme', 'المحور'], type: 'text', max: 60 }, { key: 'q', label: ['Question (neutral wording)', 'السؤال (صياغة محايدة)'], type: 'text', max: 200 }, { key: 'rev', label: ['Reverse-scored?', 'يُعكس تقديره؟'], type: 'select', options: YN }] }),
+      F('open1', 'Open question 1', 'السؤال المفتوح 1', { max: 200, example: ['What should we keep doing?', 'ما الذي ينبغي أن نواصل فعله؟'] }), F('open2', 'Open question 2', 'السؤال المفتوح 2', { max: 200, example: ['What one change would help you most?', 'ما التغيير الواحد الذي سيفيدك أكثر؟'] }),
+      F('invite', 'Invitation message', 'رسالة الدعوة', { type: 'textarea', required: true, max: 700, example: ['Please take 5 minutes to complete this survey. It is anonymous, and we will share the results with everyone.', 'نرجو تخصيص 5 دقائق لهذا الاستبيان. وهو مجهول الهوية وسنشارك النتائج مع الجميع.'] }),
+      dateF('deadline', 'Deadline', 'الموعد النهائي', true, '2027-03-15'), F('anon', 'Anonymity statement', 'بيان إخفاء الهوية', { type: 'textarea', max: 400, example: ['Answers are anonymous. We report no group smaller than 5 people.', 'الإجابات مجهولة الهوية ولا نعرض أي مجموعة أقل من 5 أشخاص.'] })
+    ],
+    example: { type: 'annual', qs: [{ theme: ['Role clarity', 'وضوح الدور'], q: ['I understand what is expected of me.', 'أفهم ما هو متوقع مني.'], rev: 'no' }, { theme: ['Manager support', 'دعم المدير'], q: ['My manager supports me when it is busy.', 'يدعمني مديري وقت الضغط.'], rev: 'no' }, { theme: ['Workload', 'عبء العمل'], q: ['My workload during tender peaks is too heavy.', 'عبء العمل في أوقات ذروة المناقصات ثقيل جدًا.'], rev: 'yes' }, { theme: ['Tools', 'الأدوات'], q: ['The systems I use help me do my job.', 'الأنظمة التي أستخدمها تساعدني في عملي.'], rev: 'no' }] },
+    slotLabels: [['Survey type', 'نوع الاستبيان'], ['Number of questions', 'عدد الأسئلة'], ['Themes', 'المحاور']],
+    slots: function (v, l) { var qs = nonEmpty(v.qs, 'q'), th = []; qs.forEach(function (r) { if (r.theme && th.indexOf(r.theme) < 0) th.push(r.theme); }); return [opt(STYPE, v.type, l), qs.length ? qs.length + 2 : '', th.join(', ')]; },
+    live: function (v, l) { var t = B(l), s = PH.calc.surveyTime(v.qs, (v.open1 ? 1 : 0) + (v.open2 ? 1 : 0)); return s.scale ? t(s.scale + ' scale + ' + s.open + ' open · about ' + s.minutes + ' min of 8' + (s.minutes > 8 ? ' ⚠' : ' ✓'), s.scale + ' مقياس + ' + s.open + ' مفتوح · نحو ' + s.minutes + ' دقيقة من 8' + (s.minutes > 8 ? ' ⚠' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], qs = nonEmpty(v.qs, 'q'), s = PH.calc.surveyTime(v.qs, (v.open1 ? 1 : 0) + (v.open2 ? 1 : 0));
+      o.push('# ' + t('Survey', 'استبيان') + ' — ' + opt(STYPE, v.type, l) + ' · ' + (s.scale + s.open) + t(' questions · about ', ' سؤالًا · نحو ') + Math.ceil(s.minutes) + t(' min', ' دقيقة'));
+      o.push(tableLines([[t('Theme', 'المحور'), t('Question', 'السؤال'), t('Scale', 'المقياس'), t('Reverse?', 'عكسي؟')]].concat(qs.map(function (r) { return [r.theme, r.q, t('1–5 agreement', '1–5 اتفاق'), r.rev === 'yes' ? t('Yes', 'نعم') : t('No', 'لا')]; }))));
+      var op = []; if (v.open1) op.push(t('Open Q1: ', 'مفتوح 1: ') + v.open1); if (v.open2) op.push(t('Open Q2: ', 'مفتوح 2: ') + v.open2); if (op.length) o.push('## ' + t('Open questions', 'الأسئلة المفتوحة'), bullets(op.join('\n')));
+      o.push('## ' + t('Invitation', 'الدعوة'), plain(v.invite), t('Deadline: ', 'الموعد النهائي: ') + D(v.deadline, l));
+      if (v.anon) o.push('## ' + t('Anonymity statement', 'بيان إخفاء الهوية'), plain(v.anon));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.qs, 'qs', 'q', ['theme', 'rev'], t('Write the question.', 'اكتب السؤال.')), w = [];
+      (v.qs || []).forEach(function (r, i) { if (r.q && !r.theme) e.push({ key: 'qs', row: i, col: 'theme', msg: t('Put the question under a theme.', 'ضع السؤال تحت محور.') }); if (r.q && LEADING.test(r.q)) w.push(t('"' + r.q + '" may be a leading question. Use neutral wording.', '"' + r.q + '" قد يكون سؤالًا موجِّهًا. استخدم صياغة محايدة.')); });
+      if (!e.length) { var s = PH.calc.surveyTime(v.qs, (v.open1 ? 1 : 0) + (v.open2 ? 1 : 0)); if (s.minutes > 8) w.push(t('Estimated time is ' + s.minutes + ' minutes. Keep it to 8 or less.', 'الوقت المقدّر ' + s.minutes + ' دقيقة والمطلوب 8 أو أقل.')); if (s.open < 2) w.push(t('Add two open questions.', 'أضف سؤالين مفتوحين.')); if (s.scale && !s.reverse) w.push(t('No question is marked reverse-scored. Add at least one to catch careless answers.', 'لا يوجد سؤال معكوس التقدير. أضف سؤالًا واحدًا على الأقل.')); var inv = String(v.invite || '').toLowerCase(); if (v.invite && !/anonym|مجهول/.test(inv)) w.push(t('The invitation should confirm anonymity.', 'ينبغي أن تؤكد الدعوة إخفاء الهوية.')); if (v.invite && !/result|share|نتائج|نشارك/.test(inv)) w.push(t('The invitation should say results will be shared.', 'ينبغي أن تذكر الدعوة أن النتائج ستُشارَك.')); }
+      return { errors: e, warnings: w.slice(0, 6) };
+    }
+  };
+
+  CUR['09-2'] = {
+    qualifier: function (v) { return v.team; },
+    fields: [
+      F('team', 'Team or company', 'الفريق أو الشركة', { required: true, max: 80, example: ['Whole company', 'الشركة كلها'] }), F('month', 'Month', 'الشهر', { required: true, max: 40, example: ['March 2027', 'مارس 2027'] }),
+      F('change', 'Question about a recent change', 'سؤال عن تغيير حديث', { required: true, max: 200, example: ['The move to Odoo CRM has made my follow-ups easier.', 'الانتقال إلى أودو CRM سهّل متابعاتي.'] }),
+      F('open', 'One-line open question', 'سؤال مفتوح بسطر واحد', { required: true, max: 200, example: ['One thing that would make next month easier:', 'أمر واحد سيجعل الشهر القادم أسهل:'] }),
+      F('core', 'Core scale questions (same every month)', 'أسئلة المقياس الثابتة (نفسها كل شهر)', { type: 'rows', required: true, minRows: 1, maxRows: 6, columns: [{ key: 'q', label: ['Question', 'السؤال'], type: 'text', max: 200 }] }),
+      F('bank', 'Rotating bank (15 extra questions)', 'بنك الأسئلة المتغيرة (15 سؤالًا إضافيًا)', { type: 'rows', minRows: 1, maxRows: 20, columns: [{ key: 'theme', label: ['Theme', 'المحور'], type: 'text', max: 60 }, { key: 'q', label: ['Question', 'السؤال'], type: 'text', max: 200 }] }),
+      F('msg', 'Message sent with the pulse', 'الرسالة المرسلة مع الاستبيان', { type: 'textarea', max: 500, example: ['This takes 3 minutes. Results go to the management team and we will share the main points and what we do about them.', 'يستغرق 3 دقائق. تصل النتائج للإدارة وسنشارك أهم النقاط وما سنفعله بشأنها.'] })
+    ],
+    defaults: { core: [{ q: ['My workload this month was manageable.', 'كان عبء عملي هذا الشهر معقولًا.'] }, { q: ['I know my priorities for the next two weeks.', 'أعرف أولوياتي للأسبوعين القادمين.'] }, { q: ['My manager supports me when it is busy.', 'يدعمني مديري وقت الضغط.'] }] },
+    slotLabels: [['Team or company', 'الفريق أو الشركة'], ['Recent change', 'التغيير الحديث']], slots: function (v) { return [v.team, v.change]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.core, 'q').length + (v.change ? 1 : 0), mins = r2(n * 0.3 + (v.open ? 1 : 0)); return n ? t(n + ' scale + 1 open · about ' + mins + ' min of 3' + (n + (v.open ? 1 : 0) === 5 && mins <= 3 ? ' ✓' : ' (aim for exactly 5 questions)'), n + ' مقياس + 1 مفتوح · نحو ' + mins + ' دقيقة من 3' + (n + (v.open ? 1 : 0) === 5 && mins <= 3 ? ' ✓' : ' (المستهدف 5 أسئلة بالضبط)')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], core = nonEmpty(v.core, 'q'), i = 0, b = nonEmpty(v.bank, 'q');
+      o.push('# ' + t('Pulse check', 'استطلاع نبض') + ' — ' + plain(v.team) + ' · ' + plain(v.month));
+      var lines = core.map(function (r) { return ++i + '. ' + r.q + ' (1–5)'; }); if (v.change) lines.push(++i + '. ' + v.change + ' (1–5)'); if (v.open) lines.push(++i + '. ' + v.open + ' ______');
+      o.push(bullets(lines.join('\n')), t('Use the same 1–5 scale (1 = strongly disagree, 5 = strongly agree) every month so trends are comparable.', 'استخدم مقياس 1–5 نفسه كل شهر (1 = لا أوافق بشدة، 5 = أوافق بشدة) لتكون الاتجاهات قابلة للمقارنة.'));
+      if (b.length) o.push('## ' + t('Rotating question bank', 'بنك الأسئلة المتغيرة'), tableLines([[t('Theme', 'المحور'), t('Question', 'السؤال')]].concat(b.map(function (r) { return [r.theme, r.q]; }))));
+      if (v.msg) o.push('## ' + t('Message to send with the pulse', 'الرسالة المرسلة مع الاستبيان'), plain(v.msg));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.core, 'core', 'q', [], t('Write the question.', 'اكتب السؤال.')).concat(rowErrs(v.bank, 'bank', 'q', ['theme'], t('Write the question.', 'اكتب السؤال.'))), w = [], n = nonEmpty(v.core, 'q').length + (v.change ? 1 : 0) + (v.open ? 1 : 0), b = nonEmpty(v.bank, 'q').length;
+      if (!e.length) { if (n !== 5) w.push(t('The pulse has ' + n + ' questions. It should have 5 so it takes under 3 minutes.', 'الاستطلاع فيه ' + n + ' أسئلة والمطلوب 5 ليستغرق أقل من 3 دقائق.')); if (b < 15) w.push(t('The rotating bank has ' + b + ' questions. Aim for 15.', 'بنك الأسئلة فيه ' + b + ' والمستهدف 15.')); (v.core || []).concat(v.bank || []).forEach(function (r) { if (r.q && LEADING.test(r.q) && w.length < 5) w.push(t('"' + r.q + '" may be a leading question.', '"' + r.q + '" قد يكون سؤالًا موجِّهًا.')); }); if (v.msg && !/result|share|نتائج|نشارك/i.test(v.msg)) w.push(t('Say what happens with the results.', 'اذكر ما سيحدث بالنتائج.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  PH.calc.survey = function (rows, minGroup) {
+    var min = num(minGroup); if (!isFinite(min) || min < 1) min = 5;
+    var by = {}, order = [], suppressed = 0;
+    nonEmpty(rows, 'theme').forEach(function (r) {
+      var n = num(r.n), s = num(r.score), p = num(r.prev); if (!isFinite(n) || !isFinite(s)) return;
+      if (n < min) { suppressed++; return; }
+      var k = PH.norm(r.theme); if (!by[k]) { by[k] = { theme: r.theme, n: 0, sum: 0, pn: 0, psum: 0, teams: [] }; order.push(k); }
+      var b = by[k]; b.n += n; b.sum += n * s; if (isFinite(p)) { b.pn += n; b.psum += n * p; } b.teams.push({ team: r.team || '', score: s });
+    });
+    var list = order.map(function (k) { var b = by[k], sc = r2(b.sum / b.n), pv = b.pn ? r2(b.psum / b.pn) : null, ts = b.teams.slice().sort(function (x, y) { return y.score - x.score; });
+      return { theme: b.theme, score: sc, prev: pv, delta: pv == null ? null : r2(sc - pv), best: ts[0], worst: ts[ts.length - 1], gap: ts.length > 1 ? r2(ts[0].score - ts[ts.length - 1].score) : null, n: b.n }; });
+    var sorted = list.slice().sort(function (a, b) { return b.score - a.score; });
+    return { list: list, top: sorted.slice(0, 3), bottom: sorted.slice(-3).reverse(), suppressed: suppressed, min: min };
+  };
+  CUR['09-3'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('minGroup', 'Minimum group size to report', 'الحد الأدنى لحجم المجموعة المعروضة', { type: 'number', required: true, min: 5, max: 100, example: ['5', '5'] }),
+      F('scores', 'Scores by theme and team (anonymised)', 'الدرجات حسب المحور والفريق (مجهولة)', { type: 'rows', required: true, minRows: 1, maxRows: 60, columns: [{ key: 'theme', label: ['Theme', 'المحور'], type: 'text', max: 60 }, { key: 'team', label: ['Team', 'الفريق'], type: 'text', max: 60 }, { key: 'n', label: ['Respondents (n)', 'عدد المجيبين'], type: 'number', min: 1, max: 100000 }, { key: 'score', label: ['Average (1–5)', 'المتوسط (1–5)'], type: 'number', min: 1, max: 5 }, { key: 'prev', label: ['Last survey average (1–5)', 'متوسط الاستبيان السابق'], type: 'number', min: 1, max: 5 }] }),
+      F('comments', 'Comment themes', 'محاور التعليقات', { type: 'rows', minRows: 1, maxRows: 12, columns: [{ key: 'theme', label: ['Theme', 'المحور'], type: 'text', max: 80 }, { key: 'count', label: ['Times mentioned', 'مرات الذكر'], type: 'number', min: 1, max: 100000 }, { key: 'quote1', label: ['Quote 1 (no names)', 'اقتباس 1 (دون أسماء)'], type: 'text', max: 200 }, { key: 'quote2', label: ['Quote 2 (no names)', 'اقتباس 2 (دون أسماء)'], type: 'text', max: 200 }] }),
+      F('hyp', 'What may be driving the weakest scores (hypotheses)', 'ما قد يفسر أضعف الدرجات (فرضيات)', { type: 'textarea', max: 800 }), F('hard', 'Findings leadership will find hardest to hear (3)', 'النتائج الأصعب على القيادة (3)', { type: 'textarea', max: 800 })
+    ],
+    example: { scores: [{ theme: ['Workload', 'عبء العمل'], team: ['Tendering', 'المناقصات'], n: '12', score: '3.1', prev: '3.4' }, { theme: ['Workload', 'عبء العمل'], team: ['Sales', 'المبيعات'], n: '15', score: '3.6', prev: '3.5' }, { theme: ['Manager support', 'دعم المدير'], team: ['Tendering', 'المناقصات'], n: '12', score: '4.2', prev: '4.0' }, { theme: ['Manager support', 'دعم المدير'], team: ['Sales', 'المبيعات'], n: '15', score: '3.9', prev: '3.9' }, { theme: ['Recognition', 'التقدير'], team: ['Finance', 'المالية'], n: '3', score: '2.0', prev: '' }, { theme: ['Recognition', 'التقدير'], team: ['Tendering', 'المناقصات'], n: '12', score: '3.3', prev: '3.2' }, { theme: ['Tools', 'الأدوات'], team: ['Sales', 'المبيعات'], n: '15', score: '3.8', prev: '3.0' }] },
+    slotLabels: [['Previous survey results', 'نتائج الاستبيان السابق']], slots: function (v, l) { var r = PH.calc.survey(v.scores, v.minGroup); return [r.list.map(function (x) { return x.theme + ': ' + x.score + (x.prev != null ? ' (last ' + x.prev + ')' : ''); }).join('; ')]; },
+    live: function (v, l) { var t = B(l), r = PH.calc.survey(v.scores, v.minGroup); return r.list.length || r.suppressed ? t(r.list.length + ' theme(s) reported' + (r.suppressed ? ' · ' + r.suppressed + ' group(s) under ' + r.min + ' hidden' : ''), r.list.length + ' محور معروض' + (r.suppressed ? ' · ' + r.suppressed + ' مجموعة أقل من ' + r.min + ' مخفية' : '')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], r = PH.calc.survey(v.scores, v.minGroup), c = nonEmpty(v.comments, 'theme');
+      o.push('# ' + t('Survey analysis', 'تحليل الاستبيان'));
+      o.push(tableLines([[t('Theme', 'المحور'), t('Score', 'الدرجة'), t('vs last', 'مقارنة بالسابق'), t('Best team', 'أفضل فريق'), t('Weakest team', 'أضعف فريق'), t('Gap', 'الفجوة')]].concat(r.list.map(function (x) { return [x.theme, String(x.score), x.delta == null ? '' : (x.delta > 0 ? '+' : '') + x.delta, x.best ? x.best.team + ' (' + x.best.score + ')' : '', x.worst && x.gap != null ? x.worst.team + ' (' + x.worst.score + ')' : '', x.gap == null ? '' : String(x.gap)]; }))));
+      if (r.list.length) o.push('## ' + t('Strongest and weakest themes', 'أقوى وأضعف المحاور'), bullets(['**' + t('Strongest: ', 'الأقوى: ') + '**' + r.top.map(function (x) { return x.theme + ' (' + x.score + ')'; }).join(', '), '**' + t('Weakest: ', 'الأضعف: ') + '**' + r.bottom.map(function (x) { return x.theme + ' (' + x.score + ')'; }).join(', ')].join('\n')));
+      if (c.length) o.push('## ' + t('Comment themes', 'محاور التعليقات'), tableLines([[t('Theme', 'المحور'), t('Count', 'العدد'), t('Quote 1', 'اقتباس 1'), t('Quote 2', 'اقتباس 2')]].concat(c.map(function (x) { return [x.theme, x.count, x.quote1, x.quote2]; }))));
+      if (v.hyp) o.push('## ' + t('Hypotheses (not facts)', 'فرضيات (وليست حقائق)'), plain(v.hyp));
+      if (v.hard) o.push('## ' + t('Hard-to-hear findings', 'نتائج صعبة'), plain(v.hard));
+      o.push(t('Minimum group size reported: ', 'الحد الأدنى لحجم المجموعة المعروضة: ') + r.min + (r.suppressed ? t('. Groups below this were hidden and excluded from every figure above.', '. أُخفيت المجموعات الأقل من ذلك واستُبعدت من كل الأرقام أعلاه.') : ''));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.scores, 'scores', 'theme', ['team', 'n', 'score', 'prev'], t('Name the theme.', 'اذكر المحور.')).concat(rowErrs(v.comments, 'comments', 'theme', ['count', 'quote1', 'quote2'], t('Name the comment theme.', 'اذكر محور التعليق.')), numRange(v.scores, 'scores', 'score', 1, 5, t('Enter 1 to 5.', 'أدخل من 1 إلى 5.')), numRange(v.scores, 'scores', 'prev', 1, 5, t('Enter 1 to 5.', 'أدخل من 1 إلى 5.')), numRange(v.scores, 'scores', 'n', 1, 100000, t('Enter 1 or more.', 'أدخل 1 أو أكثر.'))), w = [];
+      (v.scores || []).forEach(function (r, i) { if (r.theme && (r.n === '' || r.n == null || r.score === '' || r.score == null)) e.push({ key: 'scores', row: i, col: r.score === '' || r.score == null ? 'score' : 'n', msg: t('Enter the respondents and the average.', 'أدخل عدد المجيبين والمتوسط.') }); });
+      var priv = privWarn(t, nonEmpty(v.comments, 'theme').reduce(function (a, c) { return a.concat([c.quote1, c.quote2]); }, []).concat([v.hyp, v.hard])); w = w.concat(priv);
+      if (!e.length) { var r = PH.calc.survey(v.scores, v.minGroup); if (r.suppressed) w.push(t(r.suppressed + ' group(s) are below the minimum size and were hidden from the analysis.', r.suppressed + ' مجموعة أقل من الحد الأدنى وأُخفيت من التحليل.')); if (r.list.length && r.list.length < 3) w.push(t('Fewer than 3 themes can be reported.', 'يمكن عرض أقل من 3 محاور فقط.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  CUR['09-4'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('findings', 'Survey findings', 'نتائج الاستبيان', { type: 'textarea', required: true, max: 1200, example: ['Workload during tender peaks is the weakest theme (3.1).', 'عبء العمل في ذروة المناقصات أضعف محور (3.1).'] }),
+      dateF('startDate', 'Plan starts', 'بداية الخطة', true, '2027-04-01'),
+      F('why', 'Why these priorities and not others', 'لماذا هذه الأولويات دون غيرها', { type: 'textarea', max: 700 }),
+      F('actions', 'Actions (maximum 3)', 'الإجراءات (3 كحد أقصى)', { type: 'rows', required: true, minRows: 1, maxRows: 3, columns: [{ key: 'change', label: ['What exactly changes', 'ما الذي يتغير بالضبط'], type: 'text', max: 200 }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'text', max: 60 }, { key: 'date', label: ['Date', 'التاريخ'], type: 'date' }, { key: 'budget', label: ['Budget (EGP, 0 if none)', 'الميزانية (جنيه)'], type: 'number', min: 0, max: 1e8 }, { key: 'measure', label: ['Measure in next pulse', 'القياس في الاستطلاع القادم'], type: 'text', max: 160 }, { key: 'fallback', label: ['What we say if we cannot do it', 'ما نقوله إن لم نستطع'], type: 'text', max: 200 }] }),
+      F('said', '"You said, we did" message', 'رسالة "قلتم، فعلنا"', { type: 'textarea', max: 900, example: ['You told us workload peaks during tenders. From May we protect one no-meeting afternoon each tender week.', 'أخبرتمونا أن عبء العمل يرتفع أثناء المناقصات. ابتداءً من مايو نحمي عصرًا بلا اجتماعات في كل أسبوع مناقصة.'] }), F('wont', 'What we will not change, and why', 'ما لن نغيّره ولماذا', { type: 'textarea', max: 500, example: ['We cannot move tender deadlines, which are set by clients.', 'لا نستطيع تغيير مواعيد المناقصات التي يحددها العملاء.'] })
+    ],
+    example: { actions: [{ change: ['Protect a no-meeting afternoon during tender weeks', 'حماية عصر بلا اجتماعات خلال أسابيع المناقصات'], owner: ['Tendering Manager', 'مدير المناقصات'], date: '2027-05-01', budget: '0', measure: ['Workload score up by 0.3', 'ارتفاع درجة عبء العمل 0.3'], fallback: ['We will explain what blocked it and try again next quarter', 'سنشرح العائق ونحاول في الربع القادم'] }] },
+    slotLabels: [['Survey findings', 'نتائج الاستبيان']], slots: function (v) { return [v.findings]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.actions, 'change').length; return n ? t(n + ' of 3 actions' + (v.startDate ? ' · 90-day limit: ' + D(addDays(v.startDate, 90), 'en') : ''), n + ' من 3 إجراءات' + (v.startDate ? ' · حد 90 يومًا: ' + D(addDays(v.startDate, 90), 'ar') : '')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], a = nonEmpty(v.actions, 'change');
+      o.push('# ' + t('Action plan', 'خطة العمل'));
+      o.push('## ' + t('Findings', 'النتائج'), plain(v.findings));
+      if (v.why) o.push('## ' + t('Why these priorities', 'لماذا هذه الأولويات'), plain(v.why));
+      o.push(tableLines([[t('#', '#'), t('What changes', 'ما يتغير'), t('Owner', 'المسؤول'), t('Date', 'التاريخ'), t('Budget (EGP)', 'الميزانية (جنيه)'), t('Measure', 'القياس'), t('If we cannot do it', 'إن لم نستطع')]].concat(a.map(function (r, i) { return [String(i + 1), r.change, r.owner, D(r.date, l), r.budget, r.measure, r.fallback]; }))));
+      o.push('## ' + t('You said, we did', 'قلتم، فعلنا'), v.said ? plain(v.said) : t('[Write the message]', '[اكتب الرسالة]'));
+      if (v.wont) o.push('## ' + t('What we will not change', 'ما لن نغيّره'), plain(v.wont));
+      o.push('## ' + t('Manager 30-minute conversation guide', 'دليل حوار المدير (30 دقيقة)'), tableLines([[t('Minutes', 'الدقائق'), t('Step', 'الخطوة')], ['00–05', t('Explain why we ran the survey and what it covers', 'اشرح سبب الاستبيان وما يغطيه')], ['05–15', t('Share your team\'s results, good and difficult', 'اعرض نتائج فريقك الجيدة والصعبة')], ['15–25', t('Ask: what do you recognise, and what is missing?', 'اسأل: ما الذي تتعرفون عليه وما الناقص؟')], ['25–30', t('Agree one thing the team will try and how you will follow up', 'اتفقوا على أمر واحد وكيف ستتابعون')]]));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.actions, 'actions', 'change', ['owner', 'date', 'budget', 'measure', 'fallback'], t('Describe what changes.', 'صِف ما الذي يتغير.')).concat(numRange(v.actions, 'actions', 'budget', 0, 1e8, t('Enter 0 or more.', 'أدخل 0 أو أكثر.'))), w = [], s = dparse(v.startDate);
+      if (nonEmpty(v.actions, 'change').length > 3) e.push({ key: 'actions', msg: t('Choose at most 3 priorities.', 'اختر 3 أولويات كحد أقصى.') });
+      (v.actions || []).forEach(function (r, i) { if (!r.change) return; if (!r.owner) e.push({ key: 'actions', row: i, col: 'owner', msg: t('Every action needs an owner.', 'كل إجراء يحتاج مسؤولًا.') }); if (!r.date) e.push({ key: 'actions', row: i, col: 'date', msg: t('Every action needs a date.', 'كل إجراء يحتاج تاريخًا.') }); else if (isFinite(s) && (dparse(r.date) < s)) e.push({ key: 'actions', row: i, col: 'date', msg: t('The date is before the plan starts.', 'التاريخ قبل بداية الخطة.') }); else if (isFinite(s) && dparse(r.date) > s + 90 * 864e5) w.push(t('"' + r.change + '" lands after 90 days. Employees may not see it change in time.', '"' + r.change + '" بعد 90 يومًا وقد لا يلمس الموظفون التغيير في الوقت المناسب.')); if (!r.measure) w.push(t('"' + r.change + '" has no measure for the next pulse.', '"' + r.change + '" بلا قياس في الاستطلاع القادم.')); if (!r.fallback) w.push(t('"' + r.change + '": say what you will tell employees if you cannot do it.', '"' + r.change + '": اذكر ما ستخبر به الموظفين إن لم تستطع.')); });
+      if (!e.length && v.said && !v.wont) w.push(t('Add what you will not change. Employees notice what is missing.', 'أضف ما لن تغيّره. الموظفون يلاحظون ما يُغفَل.'));
+      return { errors: e, warnings: w.slice(0, 6).concat(privWarn(t, [v.said, v.findings])) };
+    }
+  };
+
   // ---------- Generic tools (placeholder-driven forms) ----------
   function mkField(rawEn, rawAr, key) {
     var le = splitLabel(rawEn, false), la = splitLabel(rawAr || rawEn, true);

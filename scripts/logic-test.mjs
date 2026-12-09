@@ -71,7 +71,7 @@ ok(pr.includes('do not invent company policies'), 'prompt has safety instruction
 ok(P.promptMissing(t21, d21, 'en').length === 1, 'missing similar role flagged');
 ok(P.promptText(t21, d21, 'ar').includes('Tendering Engineer'), 'arabic prompt filled');
 // Generic tool
-const g = P.getTool('06-1'), dg = P.newDraft(); g.fields.forEach(f => { dg.v[f.key] = 'X ' + f.label[0]; });
+const g = P.getTool('08-2'), dg = P.newDraft(); g.fields.forEach(f => { dg.v[f.key] = 'X ' + f.label[0]; });
 ok(!/\[[A-Z][A-Z ]{2,}\]/.test(P.promptText(g, dg, 'en')), 'generic prompt placeholders replaced');
 for (const l of ['en', 'ar']) ok(P.unresolved(P.docText(g, dg, l)).length === 0, 'generic document fully resolved ' + l);
 
@@ -173,6 +173,26 @@ ok(!/[\\/:*?"<>|\s]/.test(P.fileName({ title: ['a/b:c', ''], curated: null }, { 
   ok(v('07-2', { role: 'R', periodStart: '2027-01-01', periodEnd: '2027-12-31', goals: [{ outcome: 'o', deadline: '2028-02-01' }] }).errors.some(e => e.col === 'deadline'), 'goal deadline after period rejected');
   ok(v('07-4', { who: 'R', startDate: '2027-01-01', summary: 's', below: 'yes', areas: [{ area: 'A' }], plan: [{ step: 's', review: '2027-02-01' }] }).warnings.some(w => /60 to 90/.test(w)), 'improvement plan length checked');
   eq(P.docText(P.getTool('05-2'), (() => { const d = P.newDraft(); d.v = { change: 'c', launchDate: '2027-02-01', audience: 'a', msgs: [{ name: 'Reminder', offset: '7' }, { name: 'Brief', offset: '-3' }] }; return d; })(), 'en').indexOf('Brief') < 0 ? 'x' : 'ok', 'ok', 'change plan document builds');
+}
+
+// Training (06) and employee feedback (09)
+{
+  const v = (id, vals) => { const d = P.newDraft(); d.v = vals; return P.validate(P.getTool(id), d, 'en'); };
+  const tp = P.calc.trainPlan([{ need: 'a', prio: 'mand', cost: '1000' }, { need: 'b', prio: 'rev', cost: '30000' }, { need: 'c', prio: 'nice', cost: '8000' }], '30000');
+  eq([tp.total, tp.over, tp.by.mand], [39000, 9000, 1000], 'training budget totals and overage');
+  eq(P.calc.checkDate('2027', 'q2'), '2027-09-30', 'behaviour check is 3 months after quarter end');
+  ok(v('06-1', { team: 'T', year: '2027', budget: '100', courses: [{ need: 'x', prio: 'rev', cost: '10' }] }).errors.some(e => e.col === 'measure'), 'course without business measure rejected');
+  eq(P.calc.pathCheck([{ name: 'a', endMonth: '6' }, { name: 'b', endMonth: '12' }, { name: 'c', endMonth: '24' }]).increasing, true, 'path months increasing');
+  ok(v('06-3', { current: 'a', next: 'b', gap: 'g', promise: 'We guarantee promotion in 12 months', stages: [{ name: 's', endMonth: '12' }] }).warnings.some(w => /guarantee/.test(w)), 'promotion guarantee flagged');
+  ok(v('06-3', { current: 'a', next: 'b', gap: 'g', promise: 'p', stages: [{ name: 's1', endMonth: '12' }, { name: 's2', endMonth: '6' }] }).errors.length > 0, 'decreasing stage months rejected');
+  ok(v('06-4', { team: 'T', res: [{ topic: 'x', resource: 'See www.example.com', type: 'course', ver: 'no' }] }).warnings.some(w => /link/.test(w)), 'unverified link flagged');
+  const sv = P.calc.survey([{ theme: 'W', team: 'A', n: '10', score: '3', prev: '3.5' }, { theme: 'W', team: 'B', n: '10', score: '4', prev: '3.5' }, { theme: 'W', team: 'C', n: '3', score: '1' }], '5');
+  eq([sv.list[0].score, sv.list[0].delta, sv.list[0].gap, sv.suppressed], [3.5, 0, 1, 1], 'survey weighted score, delta, gap, small group hidden');
+  ok(!P.docText(P.getTool('09-3'), (() => { const d = P.newDraft(); d.v = { minGroup: '5', scores: [{ theme: 'W', team: 'SECRETTEAM', n: '3', score: '1' }] }; return d; })(), 'en').includes('SECRETTEAM'), 'groups under minimum never appear in the document');
+  ok(v('09-1', { type: 'annual', invite: 'Hello', deadline: '2027-03-15', qs: [{ theme: 't', q: "Don't you agree the CEO is great?", rev: 'no' }] }).warnings.some(w => /leading/.test(w)), 'leading question flagged');
+  ok(v('09-4', { findings: 'f', startDate: '2027-04-01', actions: [{ change: 'c', owner: 'o', date: '2027-09-01' }] }).warnings.some(w => /90 days/.test(w)), 'action after 90 days flagged');
+  ok(v('09-4', { findings: 'f', startDate: '2027-04-01', actions: [{ change: 'c', date: '2027-05-01' }] }).errors.some(e => e.col === 'owner'), 'action without owner rejected');
+  ok(v('09-3', { minGroup: '5', scores: [{ theme: 'W', team: 'A', n: '9', score: '3' }], comments: [{ theme: 'x', quote1: 'call me on 01012345678' }] }).warnings.some(w => /phone/.test(w)), 'identifying detail in quotes flagged');
 }
 // No AI service anywhere in shipped code
 const shipped = ['app', 'tools', 'search', 'export', 'supabase'].map(f => fs.readFileSync(path.join(root, f + '.js'), 'utf8')).join('\n');

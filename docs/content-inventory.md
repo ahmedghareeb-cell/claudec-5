@@ -24,10 +24,10 @@ Curated = hand-built form with validation and calculations. Derived = form field
 | 05-2 | Change communications | curated | 6 | 4 | 3 | DOCX, PDF (print) |
 | 05-3 | Team updates | curated | 8 | 3 | 2 | DOCX, PDF (print) |
 | 05-4 | Employee wellbeing messages | curated | 9 | 6 | 3 | DOCX, PDF (print) |
-| 06-1 | Training plan template | derived from approved prompt/template | 5 | 4 | 4 | DOCX, PDF (print), XLSX |
-| 06-2 | Role-based learning | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 06-3 | Skill development paths | derived from approved prompt/template | 4 | 2 | 2 | DOCX, PDF (print) |
-| 06-4 | Learning resources | derived from approved prompt/template | 3 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 06-1 | Training plan template | curated | 7 | 4 | 4 | DOCX, PDF (print), XLSX |
+| 06-2 | Role-based learning | curated | 2 | 2 | 1 | DOCX, PDF (print), XLSX |
+| 06-3 | Skill development paths | curated | 6 | 5 | 2 | DOCX, PDF (print) |
+| 06-4 | Learning resources | curated | 4 | 2 | 1 | DOCX, PDF (print), XLSX |
 | 07-1 | Review templates | curated | 14 | 5 | 3 | DOCX, PDF (print) |
 | 07-2 | Goal setting framework | curated | 7 | 6 | 3 | DOCX, PDF (print) |
 | 07-3 | Rating guidance | curated | 3 | 1 | 1 | DOCX, PDF (print), XLSX |
@@ -36,10 +36,10 @@ Curated = hand-built form with validation and calculations. Derived = form field
 | 08-2 | Key legal considerations | derived from approved prompt/template | 2 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 08-3 | Employee handbook outline | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 08-4 | Update and review guidance | curated | 3 | 2 | 0 | DOCX, PDF (print), XLSX |
-| 09-1 | Survey templates | derived from approved prompt/template | 6 | 3 | 3 | DOCX, PDF (print), XLSX |
-| 09-2 | Pulse check questions | derived from approved prompt/template | 4 | 2 | 2 | DOCX, PDF (print) |
-| 09-3 | Analysis framework | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 09-4 | Action planning | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 09-1 | Survey templates | curated | 7 | 4 | 3 | DOCX, PDF (print), XLSX |
+| 09-2 | Pulse check questions | curated | 7 | 5 | 2 | DOCX, PDF (print) |
+| 09-3 | Analysis framework | curated | 5 | 2 | 1 | DOCX, PDF (print), XLSX |
+| 09-4 | Action planning | curated | 6 | 3 | 1 | DOCX, PDF (print), XLSX |
 | 10-1 | Headcount reports | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 10-2 | Attrition analysis | curated | 8 | 5 | 2 | DOCX, PDF (print), XLSX |
 | 10-3 | Diversity metrics | curated | 4 | 3 | 0 | DOCX, PDF (print), XLSX |
