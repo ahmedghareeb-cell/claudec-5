@@ -20,18 +20,18 @@ Curated = hand-built form with validation and calculations. Derived = form field
 | 04-2 | Onboarding checklist | curated | 6 | 4 | 3 | DOCX, PDF (print), XLSX |
 | 04-3 | Key stakeholders | curated | 3 | 2 | 1 | DOCX, PDF (print), XLSX |
 | 04-4 | New hire resources | curated | 9 | 1 | 1 | DOCX, PDF (print) |
-| 05-1 | Announcement templates | derived from approved prompt/template | 5 | 2 | 2 | DOCX, PDF (print) |
-| 05-2 | Change communications | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 05-3 | Team updates | derived from approved prompt/template | 3 | 2 | 2 | DOCX, PDF (print) |
-| 05-4 | Employee wellbeing messages | derived from approved prompt/template | 3 | 3 | 3 | DOCX, PDF (print) |
+| 05-1 | Announcement templates | curated | 8 | 4 | 2 | DOCX, PDF (print) |
+| 05-2 | Change communications | curated | 6 | 4 | 3 | DOCX, PDF (print) |
+| 05-3 | Team updates | curated | 8 | 3 | 2 | DOCX, PDF (print) |
+| 05-4 | Employee wellbeing messages | curated | 9 | 6 | 3 | DOCX, PDF (print) |
 | 06-1 | Training plan template | derived from approved prompt/template | 5 | 4 | 4 | DOCX, PDF (print), XLSX |
 | 06-2 | Role-based learning | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 06-3 | Skill development paths | derived from approved prompt/template | 4 | 2 | 2 | DOCX, PDF (print) |
 | 06-4 | Learning resources | derived from approved prompt/template | 3 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 07-1 | Review templates | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 07-2 | Goal setting framework | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 07-3 | Rating guidance | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 07-4 | Development planning | derived from approved prompt/template | 5 | 2 | 2 | DOCX, PDF (print) |
+| 07-1 | Review templates | curated | 14 | 5 | 3 | DOCX, PDF (print) |
+| 07-2 | Goal setting framework | curated | 7 | 6 | 3 | DOCX, PDF (print) |
+| 07-3 | Rating guidance | curated | 3 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 07-4 | Development planning | curated | 8 | 4 | 2 | DOCX, PDF (print) |
 | 08-1 | Policy templates | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
 | 08-2 | Key legal considerations | derived from approved prompt/template | 2 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 08-3 | Employee handbook outline | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |

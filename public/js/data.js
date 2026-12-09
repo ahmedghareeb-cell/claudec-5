@@ -756,12 +756,12 @@ Questions: [name, contact]`,
       t: ['Change communications', 'الاتصال أثناء التغيير'],
       d: ['A short sequence: why, what, when, support, follow-up.', 'تسلسل قصير: لماذا وماذا ومتى والدعم والمتابعة.'],
       p: [
-`Plan the communication for this change at Power House: [DESCRIBE CHANGE, e.g. moving all customer follow-ups into Odoo CRM from [DATE]].
+`Plan the communication for this change at Power House: [DESCRIBE CHANGE, e.g. moving all customer follow-ups into Odoo CRM from a set date].
 Audience: [WHO IS AFFECTED]. Likely concerns: [LIST OR ASK ME TO GUESS].
 Create a 4-message sequence: 1) manager briefing before the announcement, 2) the announcement explaining why, what changes and what does not, 3) a reminder with training or support details one week later, 4) a follow-up asking for feedback after 30 days.
 For each message give the date relative to launch, sender, channel, and the full text in English and Arabic.
 Add an FAQ with the 8 questions people will really ask, including the awkward ones.`,
-`خطط للاتصال حول هذا التغيير في باور هاوس: [صِف التغيير، مثل نقل متابعات العملاء كلها إلى أودو CRM اعتبارًا من [التاريخ]].
+`خطط للاتصال حول هذا التغيير في باور هاوس: [صِف التغيير، مثل نقل متابعات العملاء كلها إلى أودو CRM اعتبارًا من تاريخ محدد].
 الفئة المستهدفة: [من يتأثر]. المخاوف المحتملة: [اذكرها أو اطلب مني توقعها].
 أنشئ تسلسلًا من 4 رسائل: 1) إحاطة المديرين قبل الإعلان، 2) الإعلان الذي يشرح لماذا وما الذي يتغير وما الذي لا يتغير، 3) تذكير بتفاصيل التدريب أو الدعم بعد أسبوع، 4) متابعة تطلب الملاحظات بعد 30 يومًا.
 لكل رسالة اذكر التاريخ نسبةً إلى الإطلاق والمرسل والقناة والنص الكامل بالإنجليزية والعربية.

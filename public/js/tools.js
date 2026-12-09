@@ -1040,6 +1040,323 @@
     return { list: list, ties: tot.length !== new Set(tot).size };
   };
 
+  // ---------- Communications (05) and performance reviews (07) ----------
+  function westernDigits(s) { return String(s || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }); }
+  PH.calc.words = function (text) { return String(text || '').split(/\s+/).filter(function (w) { return /[\p{L}\p{N}]/u.test(w); }).length; };
+  PH.calc.privacy = function (text) {
+    var s = westernDigits(text), out = [];
+    if (/\b\d{14}\b/.test(s.replace(/[\s-]/g, ' '))) out.push('id');
+    if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(s)) out.push('email');
+    if (/\b01[0125]\d{8}\b/.test(s)) out.push('phone');
+    return out;
+  };
+  PH.calc.health = function (text) { return /\b(sick|illness|ill health|depress|anxiety|diagnos|cancer|pregnan|medical condition)/i.test(String(text || '')) || /مرض|مريض|اكتئاب|حامل|تشخيص|قلق نفسي/.test(String(text || '')); };
+  PH.calc.recency = function (items, start, end) {
+    var s = dparse(start), e = dparse(end); if (!isFinite(s) || !isFinite(e) || e <= s) return null;
+    var weeks = (e - s) / (7 * 864e5), d = (items || []).map(function (r) { return dparse(r.date); }).filter(function (x) { return isFinite(x) && x >= s && x <= e; });
+    if (d.length < 3 || weeks <= 8) return null;
+    var last = d.filter(function (x) { return x >= e - 56 * 864e5; }).length, share = last / d.length, expected = 8 / weeks;
+    return { total: d.length, last: last, share: r2(share), expected: r2(expected), flagged: share > 2 * expected };
+  };
+  function privWarn(t, texts) {
+    var f = PH.calc.privacy(texts.join(' ')), w = [];
+    if (f.length) w.push(t('This text looks like it contains ' + f.map(function (k) { return { id: 'a national ID number', email: 'an email address', phone: 'a phone number' }[k]; }).join(', ') + '. Remove private details about individuals.', 'يبدو أن النص يحتوي على ' + f.map(function (k) { return { id: 'رقم قومي', email: 'بريد إلكتروني', phone: 'رقم هاتف' }[k]; }).join('، ') + '. احذف التفاصيل الخاصة بالأفراد.'));
+    return w;
+  }
+  function period(v, l) { return v.periodStart || v.periodEnd ? D(v.periodStart, l) + (v.periodEnd ? ' – ' + D(v.periodEnd, l) : '') : ''; }
+  function periodErr(t, v) { var s = dparse(v.periodStart), e = dparse(v.periodEnd); return isFinite(s) && isFinite(e) && e <= s ? [{ key: 'periodEnd', msg: t('The end date must be after the start date.', 'يجب أن يكون تاريخ النهاية بعد تاريخ البدء.') }] : []; }
+  var YN = [{ v: 'yes', l: ['Yes', 'نعم'] }, { v: 'no', l: ['No', 'لا'] }];
+  var ANN = [{ v: 'joiner', l: ['New joiner', 'موظف جديد'] }, { v: 'promotion', l: ['Promotion', 'ترقية'] }, { v: 'policy', l: ['New policy', 'سياسة جديدة'] }, { v: 'office', l: ['Office notice', 'إشعار المكتب'] }, { v: 'holiday', l: ['Holiday schedule', 'جدول الإجازات'] }];
+
+  // --- 05-1 Announcement ---
+  CUR['05-1'] = {
+    qualifier: function (v) { return opt(ANN, v.type, 'en'); }, hasCalc: true,
+    fields: [
+      F('type', 'Type of announcement', 'نوع الإعلان', { type: 'select', required: true, options: ANN }),
+      F('subject', 'Subject line (clear and specific)', 'سطر الموضوع (واضح ومحدد)', { required: true, max: 120, example: ['Office closed for Revolution Day on 23 July', 'المكتب مغلق بمناسبة عيد ثورة يوليو'] }),
+      F('summary', 'One-sentence summary', 'ملخص في جملة واحدة', { required: true, max: 220, example: ['The office is closed on Thursday 23 July and reopens on Sunday.', 'المكتب مغلق الخميس 23 يوليو ويعود للعمل الأحد.'] }),
+      F('happening', 'What is happening', 'ما الذي يحدث', { type: 'textarea', required: true, max: 500, example: ['The office is closed on Thursday 23 July for Revolution Day.', 'المكتب مغلق الخميس 23 يوليو بمناسبة عيد ثورة يوليو.'] }), F('meaning', 'What it means for you', 'ماذا يعني لك', { type: 'textarea', max: 500 }),
+      F('action', 'What you need to do', 'ما المطلوب منك', { type: 'textarea', max: 400 }), dateF('actionDate', 'By when', 'حتى متى', false),
+      F('contact', 'Who to ask (role and contact)', 'لمن توجه الأسئلة (الدور وبيانات الاتصال)', { max: 160, example: ['HR team, hr@example.com', 'فريق الموارد البشرية، hr@example.com'] })
+    ],
+    example: { type: 'holiday' },
+    slotLabels: [['Type', 'النوع'], ['Facts', 'الوقائع']],
+    slots: function (v, l) { return [opt(ANN, v.type, l), [v.summary, v.happening, v.meaning, v.action ? (v.action + (v.actionDate ? ' (' + D(v.actionDate, l) + ')' : '')) : '', v.contact].filter(Boolean).join('\n')]; },
+    live: function (v, l) { var t = B(l), n = PH.calc.words([v.summary, v.happening, v.meaning, v.action, v.contact].join(' ')); return n ? t(n + ' of 150 words', n + ' من 150 كلمة') + (n > 150 ? ' ⚠' : ' ✓') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [];
+      o.push('# ' + t('Announcement', 'إعلان') + ' — ' + opt(ANN, v.type, l));
+      o.push('## ' + t('Subject', 'الموضوع'), plain(v.subject), '## ' + t('Summary', 'الملخص'), plain(v.summary));
+      if (v.happening) o.push('## ' + t('What is happening', 'ما الذي يحدث'), plain(v.happening));
+      if (v.meaning) o.push('## ' + t('What it means for you', 'ماذا يعني لك'), plain(v.meaning));
+      if (v.action || v.actionDate) o.push('## ' + t('What to do, by when', 'ما المطلوب ومتى'), [plain(v.action), v.actionDate ? t('By: ', 'حتى: ') + D(v.actionDate, l) : ''].filter(Boolean).join('\n\n'));
+      if (v.contact) o.push('## ' + t('Questions', 'الأسئلة'), plain(v.contact));
+      o.push('## ' + t('Staff WhatsApp version (2 lines)', 'نسخة مجموعة الواتساب (سطران)'), bullets([plain(v.subject), plain(v.summary) + (v.action && v.actionDate ? ' ' + t('Please act by ', 'يرجى التنفيذ قبل ') + D(v.actionDate, l) + '.' : '')].join('\n')));
+      o.push(t('Check that nothing here reveals private information about an individual.', 'تأكد أنه لا يوجد هنا ما يكشف معلومات خاصة عن أي فرد.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) { var t = B(l), w = privWarn(t, [v.subject, v.summary, v.happening, v.meaning, v.action]), n = PH.calc.words([v.summary, v.happening, v.meaning, v.action, v.contact].join(' ')); if (n > 150) w.push(t('The text is ' + n + ' words. Keep it under 150.', 'النص ' + n + ' كلمة والمستهدف أقل من 150.')); return { errors: [], warnings: w }; }
+  };
+
+  // --- 05-2 Change communication plan ---
+  CUR['05-2'] = {
+    qualifier: function (v) { return v.change; }, hasCalc: true,
+    fields: [
+      F('change', 'The change', 'التغيير', { required: true, max: 200, example: ['Move all customer follow-ups into Odoo CRM', 'نقل كل متابعات العملاء إلى أودو CRM'] }),
+      dateF('launchDate', 'Launch date', 'تاريخ الإطلاق', true, '2027-02-01'),
+      F('audience', 'Who is affected', 'من المتأثرون', { required: true, max: 200, example: ['Sales and account management', 'المبيعات وإدارة الحسابات'] }),
+      F('concerns', 'Likely concerns', 'المخاوف المتوقعة', { type: 'textarea', max: 600 }),
+      F('msgs', 'Message sequence (date = launch + offset)', 'تسلسل الرسائل (التاريخ = الإطلاق + الإزاحة)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [
+        { key: 'name', label: ['Message', 'الرسالة'], type: 'text', max: 80 }, { key: 'offset', label: ['Offset (days)', 'الإزاحة (أيام)'], type: 'number', min: -90, max: 365 }, { key: 'sender', label: ['Sender', 'المرسل'], type: 'text', max: 60 }, { key: 'channel', label: ['Channel', 'القناة'], type: 'text', max: 40 }, { key: 'text', label: ['Message text', 'نص الرسالة'], type: 'text', max: 800 }] }),
+      F('faq', 'FAQ (aim for 8, including the awkward ones)', 'الأسئلة الشائعة (المستهدف 8 بما فيها الصعبة)', { type: 'rows', minRows: 1, maxRows: 12, columns: [{ key: 'q', label: ['Question', 'السؤال'], type: 'text', max: 200 }, { key: 'a', label: ['Answer', 'الإجابة'], type: 'text', max: 400 }] })
+    ],
+    defaults: { msgs: [{ name: ['Managers briefed (talking points)', 'إحاطة المديرين (نقاط الحديث)'], offset: '-3', sender: ['HR', 'الموارد البشرية'], channel: ['Meeting', 'اجتماع'] }, { name: ['Announcement: why, what changes, what does not', 'الإعلان: لماذا وما الذي يتغير وما الذي لا يتغير'], offset: '0', sender: ['Management', 'الإدارة'], channel: ['Email', 'بريد إلكتروني'] }, { name: ['Reminder: training and support', 'تذكير: التدريب والدعم'], offset: '7', sender: ['HR', 'الموارد البشرية'], channel: ['Email', 'بريد إلكتروني'] }, { name: ['Feedback request', 'طلب الملاحظات'], offset: '30', sender: ['HR', 'الموارد البشرية'], channel: ['Survey', 'استبيان'] }] },
+    slotLabels: [['The change', 'التغيير'], ['Who is affected', 'المتأثرون'], ['Likely concerns', 'المخاوف المتوقعة']],
+    slots: function (v, l) { return [v.change ? v.change + (v.launchDate ? ' (' + D(v.launchDate, l) + ')' : '') : '', v.audience, v.concerns]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.faq, 'q').length; return t(n + ' of 8 FAQ entries', n + ' من 8 أسئلة شائعة'); },
+    doc: function (v, l) {
+      var t = B(l), o = [], ms = nonEmpty(v.msgs, 'name').sort(function (a, b) { return (num(a.offset) || 0) - (num(b.offset) || 0); });
+      o.push('# ' + t('Change communication plan', 'خطة الاتصال بشأن التغيير') + ' — ' + plain(v.change));
+      o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Launch date', 'تاريخ الإطلاق'), D(v.launchDate, l)], [t('Who is affected', 'المتأثرون'), v.audience || ''], [t('Likely concerns', 'المخاوف المتوقعة'), v.concerns || '']].filter(function (r, i) { return i === 0 || r[1]; })));
+      var tb = [[t('Message', 'الرسالة'), t('When', 'متى'), t('Date', 'التاريخ'), t('Sender', 'المرسل'), t('Channel', 'القناة')]];
+      ms.forEach(function (m) { var o2 = num(m.offset); tb.push([m.name, isFinite(o2) ? 'T' + (o2 >= 0 ? '+' : '') + o2 : '', D(addDays(v.launchDate, o2), l), m.sender, m.channel]); });
+      o.push('## ' + t('Sequence', 'التسلسل'), tableLines(tb));
+      ms.forEach(function (m, i) { o.push('## ' + (i + 1) + '. ' + plain(m.name), m.text ? plain(m.text) : t('[Write this message]', '[اكتب هذه الرسالة]')); });
+      var q = nonEmpty(v.faq, 'q'); if (q.length) o.push('## ' + t('FAQ', 'الأسئلة الشائعة'), tableLines([[t('Question', 'السؤال'), t('Answer', 'الإجابة')]].concat(q.map(function (r) { return [r.q, r.a]; }))));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.msgs, 'msgs', 'name', ['offset', 'sender', 'channel', 'text'], t('Name the message.', 'اذكر الرسالة.')).concat(numRange(v.msgs, 'msgs', 'offset', -90, 365, t('Enter days from -90 to 365.', 'أدخل أيامًا من -90 إلى 365.')), rowErrs(v.faq, 'faq', 'q', ['a'], t('Write the question.', 'اكتب السؤال.'))), w = privWarn(t, nonEmpty(v.msgs, 'name').map(function (m) { return m.text; }));
+      var n = nonEmpty(v.faq, 'q').length; if (!e.length && n < 8) w.push(t('The FAQ has ' + n + ' entries. Aim for 8, including the awkward questions.', 'الأسئلة الشائعة ' + n + ' والمستهدف 8 بما فيها الأسئلة الصعبة.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
+  // --- 05-3 Team update ---
+  CUR['05-3'] = {
+    qualifier: function (v) { return v.team; }, hasCalc: true,
+    fields: [
+      F('team', 'Team', 'الفريق', { required: true, max: 80, example: ['Tendering', 'المناقصات'] }), F('period', 'Week or month', 'الأسبوع أو الشهر', { required: true, max: 40, example: ['Week 12', 'الأسبوع 12'] }),
+      F('headlines', 'Three headline lines (one per line)', 'ثلاثة أسطر رئيسية (سطر لكل بند)', { type: 'textarea', required: true, max: 400, example: ['Six offers submitted this week\nTwo new RFQs from existing clients\nCRM follow-ups now logged daily', 'تم تقديم ستة عروض هذا الأسبوع\nطلبان جديدان من عملاء حاليين\nمتابعات العملاء تُسجَّل يوميًا'] }),
+      F('metrics', 'Numbers', 'الأرقام', { type: 'rows', minRows: 1, maxRows: 8, columns: [{ key: 'label', label: ['What was counted', 'ما الذي عُدّ'], type: 'text', max: 80 }, { key: 'total', label: ['Total', 'الإجمالي'], type: 'number', min: 0, max: 1e6 }, { key: 'good', label: ['Of which on time / successful', 'منها في الموعد / الناجح'], type: 'number', min: 0, max: 1e6 }] }),
+      F('went', 'What went well', 'ما سار جيدًا', { type: 'textarea', max: 500 }),
+      F('attn', 'What needs attention', 'ما يحتاج انتباهًا', { type: 'rows', minRows: 1, maxRows: 6, columns: [{ key: 'item', label: ['Issue', 'المشكلة'], type: 'text', max: 160 }, { key: 'owner', label: ['Owner of the fix', 'مسؤول الحل'], type: 'text', max: 60 }] }),
+      F('next', 'Next two weeks', 'الأسبوعان القادمان', { type: 'textarea', max: 500 }), F('thanks', 'Thank you', 'شكرًا', { type: 'textarea', max: 300 })
+    ],
+    example: { metrics: [{ label: ['offers submitted', 'عروض مقدمة'], total: '6', good: '4' }], attn: [{ item: ['Two offers late because specs arrived late', 'عرضان تأخرا لتأخر المواصفات'], owner: ['Tendering Manager', 'مدير المناقصات'] }] },
+    slotLabels: [['Team', 'الفريق'], ['Notes', 'الملاحظات']],
+    slots: function (v, l) { return [v.team, [v.headlines, v.went, nonEmpty(v.attn, 'item').map(function (a) { return a.item + ' (' + (a.owner || '?') + ')'; }).join('; '), v.next].filter(Boolean).join('\n')]; },
+    live: function (v, l) { var t = B(l), n = PH.calc.words(teamText(v, l)); return n ? t(n + ' of 200 words', n + ' من 200 كلمة') + (n > 200 ? ' ⚠' : ' ✓') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], m = nonEmpty(v.metrics, 'label');
+      o.push('# ' + t('Team update', 'تحديث الفريق') + ' — ' + plain(v.team) + ' · ' + plain(v.period));
+      o.push('## ' + t('Headlines', 'العناوين'), bullets(v.headlines));
+      if (m.length) o.push(bullets(m.map(function (r) { return metricLine(r, l); }).join('\n')));
+      if (v.went) o.push('## ' + t('What went well', 'ما سار جيدًا'), plain(v.went));
+      var a = nonEmpty(v.attn, 'item'); if (a.length) o.push('## ' + t('What needs attention', 'ما يحتاج انتباهًا'), bullets(a.map(function (r) { return r.item + ' — ' + t('owner: ', 'المسؤول: ') + (r.owner || t('[add owner]', '[أضف المسؤول]')); }).join('\n')));
+      if (v.next) o.push('## ' + t('Next two weeks', 'الأسبوعان القادمان'), plain(v.next));
+      if (v.thanks) o.push('## ' + t('Thank you', 'شكرًا'), plain(v.thanks));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.metrics, 'metrics', 'label', ['total', 'good'], t('Say what was counted.', 'اذكر ما الذي عُدّ.')).concat(rowErrs(v.attn, 'attn', 'item', ['owner'], t('Describe the issue.', 'صِف المشكلة.')), numRange(v.metrics, 'metrics', 'total', 0, 1e6, t('Enter 0 or more.', 'أدخل 0 أو أكثر.')), numRange(v.metrics, 'metrics', 'good', 0, 1e6, t('Enter 0 or more.', 'أدخل 0 أو أكثر.'))), w = [];
+      (v.metrics || []).forEach(function (r, i) { var a = num(r.total), b = num(r.good); if (isFinite(a) && isFinite(b) && b > a) e.push({ key: 'metrics', row: i, col: 'good', msg: t('This cannot be more than the total.', 'لا يمكن أن يزيد عن الإجمالي.') }); });
+      (v.attn || []).forEach(function (r, i) { if (r.item && !r.owner) e.push({ key: 'attn', row: i, col: 'owner', msg: t('Say who owns the fix.', 'اذكر من يتولى الحل.') }); });
+      var n = PH.calc.words(teamText(v, l)); if (!e.length && n > 200) w.push(t('The update is ' + n + ' words. Keep it under 200.', 'التحديث ' + n + ' كلمة والمستهدف أقل من 200.'));
+      return { errors: e, warnings: w.concat(privWarn(t, [v.headlines, v.went, v.next])) };
+    }
+  };
+  function metricLine(r, l) { var a = num(r.total), b = num(r.good), t = B(l); return isFinite(a) ? a + ' ' + r.label + (isFinite(b) ? ', ' + b + t(' on time', ' في الموعد') + (a > 0 ? ' (' + Math.round(b / a * 100) + '%)' : '') : '') : r.label; }
+  function teamText(v, l) { return [v.headlines, v.went, nonEmpty(v.attn, 'item').map(function (a) { return a.item + ' ' + a.owner; }).join(' '), v.next, v.thanks, nonEmpty(v.metrics, 'label').map(function (r) { return metricLine(r, l); }).join(' ')].join(' '); }
+
+  // --- 05-4 Wellbeing message ---
+  CUR['05-4'] = {
+    qualifier: function (v) { return v.audience; }, hasCalc: true,
+    fields: [
+      F('sender', 'Sender (role)', 'المرسل (الدور)', { required: true, max: 80, example: ['Managing Director', 'العضو المنتدب'] }), F('audience', 'Audience', 'الجمهور', { required: true, max: 80, example: ['All staff', 'كل الموظفين'] }),
+      F('situation', 'Situation', 'الموقف', { required: true, max: 160, example: ['Tender deadline season', 'موسم مواعيد المناقصات'] }),
+      F('why', 'Why now (one sentence)', 'لماذا الآن (جملة واحدة)', { type: 'textarea', max: 250 }),
+      F('companyAction', 'One concrete thing the company is doing', 'إجراء واحد ملموس تقوم به الشركة', { type: 'textarea', required: true, max: 300, example: ['A protected lunch break from 1 to 2 pm during the deadline weeks.', 'استراحة غداء محمية من 1 إلى 2 ظهرًا خلال أسابيع المواعيد.'] }),
+      F('approved', 'Has management approved that action?', 'هل اعتمدت الإدارة هذا الإجراء؟', { type: 'select', required: true, options: YN }),
+      F('youCan', 'One thing employees can do', 'أمر واحد يمكن للموظفين فعله', { type: 'textarea', max: 250 }), F('contact', 'Who they can speak to confidentially', 'من يمكنهم التحدث إليه بسرية', { required: true, max: 160, example: ['HR Manager', 'مدير الموارد البشرية'] }),
+      F('thanks', 'Thank you line', 'عبارة الشكر', { max: 160 })
+    ],
+    example: { approved: 'yes' },
+    slotLabels: [['Sender', 'المرسل'], ['Audience', 'الجمهور'], ['Situation', 'الموقف']], slots: function (v) { return [v.sender, v.audience, v.situation]; },
+    live: function (v, l) { var t = B(l), n = PH.calc.words(wbText(v)); return n ? t(n + ' of 120 words', n + ' من 120 كلمة') + (n > 120 ? ' ⚠' : ' ✓') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [];
+      o.push('# ' + t('Wellbeing message', 'رسالة رفاهية'));
+      o.push(t('From: ', 'من: ') + plain(v.sender) + ' · ' + t('To: ', 'إلى: ') + plain(v.audience));
+      if (v.why) o.push('## ' + t('Why now', 'لماذا الآن'), plain(v.why));
+      if (v.companyAction) o.push('## ' + t('What the company is doing', 'ما تقوم به الشركة'), plain(v.companyAction));
+      if (v.youCan) o.push('## ' + t('What you can do', 'ما يمكنك فعله'), plain(v.youCan));
+      if (v.contact) o.push('## ' + t('Who to talk to, confidentially', 'مع من تتحدث بسرية'), plain(v.contact));
+      if (v.thanks) o.push('## ' + t('Thank you', 'شكرًا'), plain(v.thanks));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = [], w = [], n = PH.calc.words(wbText(v));
+      if (v.approved === 'no') e.push({ key: 'approved', msg: t('Do not promise actions management has not approved. Get approval first.', 'لا تَعِد بإجراءات لم تعتمدها الإدارة. احصل على الاعتماد أولًا.') });
+      if (PH.calc.health(wbText(v) + ' ' + (v.situation || ''))) e.push({ key: 'why', msg: t('Do not mention or guess anyone\'s health or personal circumstances.', 'لا تذكر أو تخمّن الحالة الصحية أو الظروف الشخصية لأي شخص.') });
+      if (n > 120) w.push(t('The message is ' + n + ' words. Keep it under 120.', 'الرسالة ' + n + ' كلمة والمستهدف أقل من 120.'));
+      return { errors: e, warnings: w };
+    }
+  };
+  function wbText(v) { return [v.why, v.companyAction, v.youCan, v.contact, v.thanks].join(' '); }
+
+  // --- 07-1 Review form ---
+  var RATE = [{ v: 'ni', l: ['Needs improvement', 'يحتاج إلى تحسين'] }, { v: 'meets', l: ['Meets expectations', 'يلبي التوقعات'] }, { v: 'exceeds', l: ['Exceeds expectations', 'يفوق التوقعات'] }];
+  CUR['07-1'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }), F('ref', 'Employee reference (a code, not a name)', 'مرجع الموظف (رمز وليس اسمًا)', { max: 40 }), F('reviewer', 'Reviewer (role)', 'المراجع (الدور)', { max: 80 }),
+      dateF('periodStart', 'Review period starts', 'بداية فترة التقييم', true, '2026-01-01'), dateF('periodEnd', 'Review period ends', 'نهاية فترة التقييم', true, '2026-12-31'),
+      F('goals', 'Goals and results', 'الأهداف والنتائج', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [{ key: 'goal', label: ['Goal', 'الهدف'], type: 'text', max: 160 }, { key: 'result', label: ['Result', 'النتيجة'], type: 'text', max: 160 }, { key: 'evidence', label: ['Evidence', 'الدليل'], type: 'text', max: 200 }] }),
+      F('behaviours', 'Core behaviours (every rating needs an example)', 'السلوكيات الأساسية (كل تقدير يحتاج مثالًا)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [{ key: 'name', label: ['Behaviour', 'السلوك'], type: 'text', max: 60 }, { key: 'rating', label: ['Rating', 'التقدير'], type: 'select', options: RATE }, { key: 'example', label: ['Example', 'مثال'], type: 'text', max: 300 }] }),
+      F('log', 'Evidence log across the year (date and note)', 'سجل الأدلة على مدار العام (التاريخ والملاحظة)', { type: 'rows', minRows: 1, maxRows: 40, columns: [{ key: 'date', label: ['Date', 'التاريخ'], type: 'date' }, { key: 'note', label: ['Note', 'الملاحظة'], type: 'text', max: 200 }] }),
+      F('strengths', 'Strengths', 'نقاط القوة', { type: 'textarea', max: 600 }), F('dev', 'Development areas', 'مجالات التطوير', { type: 'textarea', max: 600 }),
+      F('self', 'Employee self-review', 'التقييم الذاتي للموظف', { type: 'textarea', max: 800 }), F('mgr', 'Manager comments', 'تعليقات المدير', { type: 'textarea', max: 800 }),
+      F('overall', 'Overall rating (your decision)', 'التقدير العام (قرارك)', { type: 'select', options: RATE }), F('actions', 'Agreed actions and dates', 'الإجراءات المتفق عليها والتواريخ', { type: 'textarea', max: 600 })
+    ],
+    example: { goals: [{ goal: ['Submit offers on time', 'تقديم العروض في موعدها'], result: ['92% on time', '92٪ في الموعد'], evidence: ['Odoo CRM report', 'تقرير أودو CRM'] }],
+      behaviours: [{ name: ['Ownership', 'تحمّل المسؤولية'], rating: 'meets', example: ['Chased missing specs without being asked on the Cairo tender', 'تابع المواصفات الناقصة دون طلب في مناقصة القاهرة'] }, { name: ['Quality', 'الجودة'] }, { name: ['Collaboration', 'التعاون'] }, { name: ['Communication', 'التواصل'] }, { name: ['Compliance', 'الالتزام'] }],
+      log: [{ date: '2026-02-10', note: ['Offer accepted by client', 'قبول العميل للعرض'] }, { date: '2026-06-15', note: ['Fixed a pricing error before submission', 'صحّح خطأ تسعير قبل التقديم'] }, { date: '2026-10-05', note: ['Trained a new colleague on the CRM', 'درّب زميلًا جديدًا على النظام'] }] },
+    defaults: { behaviours: [{ name: ['Ownership', 'تحمّل المسؤولية'] }, { name: ['Quality', 'الجودة'] }, { name: ['Collaboration', 'التعاون'] }, { name: ['Communication', 'التواصل'] }, { name: ['Compliance', 'الالتزام'] }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Period', 'الفترة'], ['Goals', 'الأهداف']],
+    slots: function (v, l) { return [v.role, period(v, l), nonEmpty(v.goals, 'goal').map(function (g) { return '- ' + g.goal; }).join('\n')]; },
+    live: function (v, l) { var t = B(l), r = PH.calc.recency(v.log, v.periodStart, v.periodEnd); return r ? (r.flagged ? t('Recency check: ' + r.last + ' of ' + r.total + ' evidence items fall in the last 8 weeks', 'فحص الحداثة: ' + r.last + ' من ' + r.total + ' دليلًا في آخر 8 أسابيع') + ' ⚠' : t('Recency check: evidence is spread across the year ✓', 'فحص الحداثة: الأدلة موزعة على مدار العام ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], r = PH.calc.recency(v.log, v.periodStart, v.periodEnd);
+      o.push('# ' + t('Performance review', 'تقييم الأداء') + ' — ' + plain(v.role));
+      o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Employee reference', 'مرجع الموظف'), v.ref || ''], [t('Reviewer', 'المراجع'), v.reviewer || ''], [t('Period', 'الفترة'), period(v, l)]].filter(function (x, i) { return i === 0 || x[1]; })));
+      var g = nonEmpty(v.goals, 'goal'); o.push('## 1. ' + t('Goals and results', 'الأهداف والنتائج'), g.length ? tableLines([[t('Goal', 'الهدف'), t('Result', 'النتيجة'), t('Evidence', 'الدليل')]].concat(g.map(function (x) { return [x.goal, x.result, x.evidence]; }))) : t('[Add goals]', '[أضف الأهداف]'));
+      var b = nonEmpty(v.behaviours, 'name'); o.push('## 2. ' + t('Core behaviours', 'السلوكيات الأساسية'), b.length ? tableLines([[t('Behaviour', 'السلوك'), t('Rating', 'التقدير'), t('Example', 'مثال')]].concat(b.map(function (x) { return [x.name, x.rating ? opt(RATE, x.rating, l) : '', x.example]; }))) : t('[Add behaviours]', '[أضف السلوكيات]'));
+      o.push('## 3. ' + t('Strengths', 'نقاط القوة'), v.strengths ? plain(v.strengths) : t('[Complete this section]', '[أكمل هذا القسم]'), '## 4. ' + t('Development areas', 'مجالات التطوير'), v.dev ? plain(v.dev) : t('[Complete this section]', '[أكمل هذا القسم]'));
+      o.push('## 5. ' + t('Employee self-review', 'التقييم الذاتي'), v.self ? plain(v.self) : t('[Employee to complete]', '[يكمله الموظف]'), '## 6. ' + t('Manager comments', 'تعليقات المدير'), v.mgr ? plain(v.mgr) : t('[Complete this section]', '[أكمل هذا القسم]'));
+      o.push('## 7. ' + t('Overall rating', 'التقدير العام'), v.overall ? opt(RATE, v.overall, l) : t('[Manager to decide]', '[يقرره المدير]'), '## 8. ' + t('Agreed actions and dates', 'الإجراءات المتفق عليها'), v.actions ? plain(v.actions) : t('[Complete this section]', '[أكمل هذا القسم]'));
+      if (r) o.push(r.flagged ? t('Recency check: ' + r.last + ' of ' + r.total + ' evidence items (' + Math.round(r.share * 100) + '%) are from the last 8 weeks. Look for evidence from earlier in the year before finalising.', 'فحص الحداثة: ' + r.last + ' من ' + r.total + ' دليلًا (' + Math.round(r.share * 100) + '٪) من آخر 8 أسابيع. ابحث عن أدلة من بداية العام قبل الاعتماد.') : t('Recency check passed: evidence is spread across the year.', 'اجتاز فحص الحداثة: الأدلة موزعة على مدار العام.'));
+      o.push(tableLines([[t('Signature', 'التوقيع'), t('Name', 'الاسم'), t('Date', 'التاريخ')], [t('Employee', 'الموظف'), '', ''], [t('Manager', 'المدير'), '', ''], [t('HR', 'الموارد البشرية'), '', '']]));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = periodErr(t, v).concat(rowErrs(v.goals, 'goals', 'goal', ['result', 'evidence'], t('Describe the goal.', 'صِف الهدف.')), rowErrs(v.log, 'log', 'date', ['note'], t('Enter the date.', 'أدخل التاريخ.'))), w = [];
+      (v.behaviours || []).forEach(function (r, i) { if (r.name && r.rating && !String(r.example || '').trim()) e.push({ key: 'behaviours', row: i, col: 'example', msg: t('Every rating needs at least one example.', 'كل تقدير يحتاج مثالًا واحدًا على الأقل.') }); });
+      var rc = PH.calc.recency(v.log, v.periodStart, v.periodEnd); if (!e.length && rc && rc.flagged) w.push(t('Recency bias check: ' + rc.last + ' of ' + rc.total + ' evidence items are from the last 8 weeks.', 'فحص انحياز الحداثة: ' + rc.last + ' من ' + rc.total + ' دليلًا من آخر 8 أسابيع.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
+  // --- 07-2 Goal setting ---
+  var KINDS = [{ v: 'result', l: ['Result goal', 'هدف نتائج'] }, { v: 'dev', l: ['Development goal', 'هدف تطويري'] }];
+  CUR['07-2'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }), dateF('periodStart', 'Period starts', 'بداية الفترة', true, '2027-01-01'), dateF('periodEnd', 'Period ends', 'نهاية الفترة', true, '2027-12-31'),
+      F('priorities', 'Team and company priorities', 'أولويات الفريق والشركة', { type: 'textarea', required: true, max: 800, example: ['Win more tenders and keep offers accurate', 'زيادة الفوز بالمناقصات والحفاظ على دقة العروض'] }), F('resp', 'Current responsibilities', 'المسؤوليات الحالية', { type: 'textarea', required: true, max: 800, example: ['Prepare technical and commercial offers', 'إعداد العروض الفنية والتجارية'] }),
+      F('goals', 'Goals (aim for 3 to 5)', 'الأهداف (المستهدف من 3 إلى 5)', { type: 'rows', required: true, minRows: 1, maxRows: 6, columns: [
+        { key: 'kind', label: ['Type', 'النوع'], type: 'select', options: KINDS }, { key: 'outcome', label: ['Outcome', 'النتيجة'], type: 'text', max: 160 }, { key: 'measure', label: ['Measure', 'المقياس'], type: 'text', max: 120 }, { key: 'target', label: ['Target', 'المستهدف'], type: 'text', max: 60 },
+        { key: 'deadline', label: ['Deadline', 'الموعد النهائي'], type: 'date' }, { key: 'source', label: ['Data source (an existing system)', 'مصدر البيانات (نظام قائم)'], type: 'text', max: 100 }, { key: 'why', label: ['Why it matters to the team', 'أهميته للفريق'], type: 'text', max: 200 },
+        { key: 'control', label: ['Within the person\'s control?', 'ضمن سيطرة الشخص؟'], type: 'select', options: YN }, { key: 'gaming', label: ['How it could be gamed', 'كيف يمكن التلاعب به'], type: 'text', max: 160 }] }),
+      F('light90', 'Lighter version for the first 90 days (if the person is new)', 'نسخة أخف لأول 90 يومًا (إذا كان الشخص جديدًا)', { type: 'textarea', max: 600 })
+    ],
+    example: { goals: [{ kind: 'result', outcome: ['Submit offers on time', 'تقديم العروض في موعدها'], measure: ['On-time submission rate', 'نسبة التقديم في الموعد'], target: '90%', deadline: '2027-12-31', source: 'Odoo CRM', why: ['Late offers lose bids', 'العروض المتأخرة تخسر المناقصات'], control: 'yes', gaming: ['Submitting incomplete offers to hit the date', 'تقديم عروض ناقصة لتحقيق الموعد'] }, { kind: 'result', outcome: ['Keep offers accurate', 'دقة العروض'], measure: ['Offers needing correction', 'العروض التي احتاجت تصحيحًا'], target: '<5%', deadline: '2027-12-31', source: 'Odoo CRM', why: ['Errors damage trust', 'الأخطاء تضر بالثقة'], control: 'yes', gaming: ['Not logging corrections', 'عدم تسجيل التصحيحات'] }, { kind: 'dev', outcome: ['Learn commercial bid evaluation', 'تعلّم تقييم العروض التجارية'], measure: ['Course completed and applied', 'إتمام الدورة وتطبيقها'], target: '1', deadline: '2027-09-30', source: 'Training record', why: ['Covers a skill gap', 'يسد فجوة مهارة'], control: 'yes', gaming: '' }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Period', 'الفترة'], ['Priorities and responsibilities', 'الأولويات والمسؤوليات']],
+    slots: function (v, l) { return [v.role, period(v, l), [v.priorities, v.resp].filter(Boolean).join('\n')]; },
+    live: function (v, l) { var t = B(l), g = nonEmpty(v.goals, 'outcome'), d = g.filter(function (x) { return x.kind === 'dev'; }).length; return g.length ? t(g.length + ' goal(s), ' + d + ' development' + (g.length >= 3 && g.length <= 5 && d >= 1 ? ' ✓' : ' (aim for 3 to 5 with at least 1 development goal)'), g.length + ' هدف، منها ' + d + ' تطويري' + (g.length >= 3 && g.length <= 5 && d >= 1 ? ' ✓' : ' (المستهدف من 3 إلى 5 بينها هدف تطويري)')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], g = nonEmpty(v.goals, 'outcome');
+      o.push('# ' + t('Goals', 'الأهداف') + ' — ' + plain(v.role) + (period(v, l) ? ' · ' + period(v, l) : ''));
+      g.forEach(function (x, i) {
+        o.push('## ' + t('Goal ', 'الهدف ') + (i + 1) + ': ' + plain(x.outcome));
+        o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Type', 'النوع'), opt(KINDS, x.kind || 'result', l)], [t('Measure', 'المقياس'), x.measure || ''], [t('Target', 'المستهدف'), x.target || ''], [t('Deadline', 'الموعد النهائي'), D(x.deadline, l)], [t('Data source', 'مصدر البيانات'), x.source || ''], [t('Why it matters to the team', 'أهميته للفريق'), x.why || ''], [t('Within the person\'s control?', 'ضمن سيطرة الشخص؟'), x.control ? opt(YN, x.control, l) : ''], [t('How it could be gamed', 'كيف يمكن التلاعب به'), x.gaming || '']].filter(function (r, k) { return k === 0 || r[1]; })));
+      });
+      if (v.light90) o.push('## ' + t('Lighter version for the first 90 days', 'نسخة أخف لأول 90 يومًا'), plain(v.light90));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = periodErr(t, v).concat(rowErrs(v.goals, 'goals', 'outcome', ['measure', 'target', 'deadline', 'source', 'why'], t('Describe the outcome.', 'صِف النتيجة.'))), w = [], g = nonEmpty(v.goals, 'outcome'), pe = dparse(v.periodEnd);
+      (v.goals || []).forEach(function (x, i) { var d = dparse(x.deadline); if (x.outcome && isFinite(d) && isFinite(pe) && d > pe) e.push({ key: 'goals', row: i, col: 'deadline', msg: t('The deadline is after the end of the period.', 'الموعد النهائي بعد نهاية الفترة.') }); });
+      if (!e.length && g.length) {
+        if (g.length < 3 || g.length > 5) w.push(t('You have ' + g.length + ' goals. Aim for 3 to 5.', 'لديك ' + g.length + ' أهداف والمستهدف من 3 إلى 5.'));
+        if (!g.some(function (x) { return x.kind === 'dev'; })) w.push(t('Add one development goal.', 'أضف هدفًا تطويريًا واحدًا.'));
+        g.forEach(function (x) { if (x.control === 'no') w.push(t('"' + x.outcome + '" is outside the person\'s control. Reword it.', '"' + x.outcome + '" خارج سيطرة الشخص. أعد صياغته.')); if (!x.source) w.push(t('"' + x.outcome + '" has no data source from a system we already use.', '"' + x.outcome + '" بلا مصدر بيانات من نظام قائم.')); if (!x.gaming && x.kind !== 'dev') w.push(t('"' + x.outcome + '": say how it could be gamed.', '"' + x.outcome + '": اذكر كيف يمكن التلاعب به.')); });
+      }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  // --- 07-3 Rating guidance ---
+  CUR['07-3'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('outstanding', 'Add an "Outstanding" level?', 'إضافة مستوى "متميز"؟', { type: 'select', options: YN }),
+      F('criteria', 'Criteria and what each rating looks like in observable behaviour', 'المعايير وشكل كل تقدير في سلوك ملاحظ', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [
+        { key: 'criterion', label: ['Criterion', 'المعيار'], type: 'text', max: 60 }, { key: 'ni', label: ['Needs improvement looks like', 'يحتاج إلى تحسين يبدو كـ'], type: 'text', max: 250 }, { key: 'meets', label: ['Meets looks like', 'يلبي يبدو كـ'], type: 'text', max: 250 },
+        { key: 'exceeds', label: ['Exceeds looks like', 'يفوق يبدو كـ'], type: 'text', max: 250 }, { key: 'outst', label: ['Outstanding looks like (if used)', 'متميز يبدو كـ (إن استُخدم)'], type: 'text', max: 250 }, { key: 'example', label: ['Example from our business', 'مثال من عملنا'], type: 'text', max: 250 }] }),
+      F('script', 'Script for delivering a "Needs improvement" rating', 'نص لإبلاغ تقدير "يحتاج إلى تحسين"', { type: 'textarea', max: 800 })
+    ],
+    defaults: { criteria: [{ criterion: ['Communication', 'التواصل'] }, { criterion: ['Collaboration', 'التعاون'] }, { criterion: ['Ownership', 'تحمّل المسؤولية'] }, { criterion: ['Delivery', 'الإنجاز'] }, { criterion: ['Quality of work', 'جودة العمل'] }] },
+    slotLabels: [['Criteria', 'المعايير']], slots: function (v) { return [nonEmpty(v.criteria, 'criterion').map(function (c) { return c.criterion; }).join(', ')]; },
+    live: function (v, l) { var t = B(l), c = nonEmpty(v.criteria, 'criterion'), full = c.filter(function (x) { return x.ni && x.meets && x.exceeds && (v.outstanding !== 'yes' || x.outst); }).length; return c.length ? t(full + ' of ' + c.length + ' criteria fully described', full + ' من ' + c.length + ' معايير موصوفة بالكامل') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], c = nonEmpty(v.criteria, 'criterion'), os = v.outstanding === 'yes';
+      o.push('# ' + t('Rating guide', 'دليل التقدير'));
+      var head = [t('Criterion', 'المعيار'), t('Needs improvement', 'يحتاج إلى تحسين'), t('Meets expectations', 'يلبي التوقعات'), t('Exceeds expectations', 'يفوق التوقعات')]; if (os) head.push(t('Outstanding', 'متميز')); head.push(t('Example', 'مثال'));
+      o.push('## ' + t('Scale', 'المقياس'), tableLines([head].concat(c.map(function (x) { var r = [x.criterion, x.ni, x.meets, x.exceeds]; if (os) r.push(x.outst); r.push(x.example); return r; }))));
+      o.push('## ' + t('Common manager rating mistakes', 'أخطاء شائعة في تقدير المديرين'), bullets([t('Halo effect: one strong trait colours every rating.', 'أثر الهالة: صفة قوية واحدة تلوّن كل التقديرات.'), t('Leniency: rating everyone higher to avoid conflict.', 'التساهل: رفع تقدير الجميع لتجنب الخلاف.'), t('Recency: letting the last weeks outweigh the year.', 'الحداثة: ترك الأسابيع الأخيرة تطغى على العام.'), t('Central tendency: rating everyone as Meets.', 'الميل للوسط: تقدير الجميع بأنه يلبي التوقعات.')].join('\n')));
+      o.push('## ' + t('If the rating differs from the self-view', 'إذا اختلف التقدير عن رأي الموظف'), t('Ask for the employee\'s examples, share yours, and record both. Do not change a rating only to avoid disagreement.', 'اطلب أمثلة الموظف وشارك أمثلتك وسجّل الاثنين. لا تغيّر التقدير لمجرد تجنب الخلاف.'));
+      o.push('## ' + t('Calibration checklist (HR meeting before ratings are final)', 'قائمة المعايرة (اجتماع الموارد البشرية قبل اعتماد التقديرات)'), bullets(['☐ ' + t('Every rating has evidence', 'كل تقدير له دليل'), '☐ ' + t('Ratings are consistent across managers', 'التقديرات متسقة بين المديرين'), '☐ ' + t('No bias: no age, gender, religion or marital status', 'لا انحياز: لا سن ولا نوع ولا دين ولا حالة اجتماعية'), '☐ ' + t('Recency checked against the whole year', 'جرى فحص الحداثة مقابل العام كله')].join('\n')));
+      if (v.script) o.push('## ' + t('Delivering "Needs improvement"', 'إبلاغ "يحتاج إلى تحسين"'), plain(v.script));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) { var t = B(l), w = [], e = rowErrs(v.criteria, 'criteria', 'criterion', ['ni', 'meets', 'exceeds', 'outst', 'example'], t('Name the criterion.', 'اذكر المعيار.')); if (!e.length) nonEmpty(v.criteria, 'criterion').forEach(function (x) { if (!x.ni || !x.meets || !x.exceeds) w.push(t('"' + x.criterion + '" is missing a description for one of the ratings.', '"' + x.criterion + '" ينقصه وصف لأحد التقديرات.')); }); return { errors: e, warnings: w.slice(0, 5) }; }
+  };
+
+  // --- 07-4 Development plan ---
+  CUR['07-4'] = {
+    qualifier: function (v) { return v.who; }, hasCalc: true,
+    fields: [
+      F('who', 'Role or employee first name only', 'الوظيفة أو الاسم الأول للموظف فقط', { required: true, max: 60, example: ['Tendering Engineer', 'مهندس مناقصات'] }), dateF('startDate', 'Plan starts', 'بداية الخطة', true, '2027-01-01'),
+      F('summary', 'Review summary', 'ملخص التقييم', { type: 'textarea', required: true, max: 1000, example: ['Strong technical reading; needs to improve commercial evaluation and client communication.', 'قراءة فنية قوية؛ يحتاج إلى تحسين التقييم التجاري والتواصل مع العميل.'] }),
+      F('areas', 'Development areas (choose 2 or 3)', 'مجالات التطوير (اختر 2 أو 3)', { type: 'rows', required: true, minRows: 1, maxRows: 4, columns: [
+        { key: 'area', label: ['Area', 'المجال'], type: 'text', max: 100 }, { key: 'goal', label: ['Goal', 'الهدف'], type: 'text', max: 160 }, { key: 'onjob', label: ['On-the-job action', 'إجراء أثناء العمل'], type: 'text', max: 160 }, { key: 'learn', label: ['Learning action', 'إجراء تعلّم'], type: 'text', max: 160 },
+        { key: 'feedback', label: ['Feedback action', 'إجراء ملاحظات'], type: 'text', max: 160 }, { key: 'support', label: ['Manager support', 'دعم المدير'], type: 'text', max: 160 }, { key: 'target', label: ['Target date', 'تاريخ المستهدف'], type: 'date' }, { key: 'progress', label: ['How progress will be seen', 'كيف سيظهر التقدم'], type: 'text', max: 160 }] }),
+      F('opener', 'Line to open the development conversation', 'عبارة لافتتاح حوار التطوير', { type: 'textarea', max: 300 }),
+      F('below', 'Is performance below expectations?', 'هل الأداء أقل من المتوقع؟', { type: 'select', options: YN }),
+      F('plan', 'Improvement plan (60 to 90 days)', 'خطة التحسين (60 إلى 90 يومًا)', { type: 'rows', minRows: 1, maxRows: 8, columns: [{ key: 'step', label: ['Measurable step', 'خطوة قابلة للقياس'], type: 'text', max: 200 }, { key: 'support', label: ['Support offered', 'الدعم المقدم'], type: 'text', max: 160 }, { key: 'review', label: ['Review date', 'تاريخ المراجعة'], type: 'date' }] }),
+      F('conseq', 'Consequences of not improving (factual and supportive)', 'عواقب عدم التحسن (بأسلوب واقعي وداعم)', { type: 'textarea', max: 500 })
+    ],
+    example: { areas: [{ area: ['Commercial bid evaluation', 'تقييم العروض التجارية'], goal: ['Evaluate bids independently by Q3', 'تقييم العروض باستقلالية بحلول الربع الثالث'], onjob: ['Shadow a senior on two evaluations', 'مرافقة خبير في تقييمين'], learn: ['Complete a bid evaluation course', 'إتمام دورة تقييم العروض'], feedback: ['Monthly review of one evaluation', 'مراجعة شهرية لتقييم واحد'], support: ['Protect 2 hours a week', 'تخصيص ساعتين أسبوعيًا'], target: '2027-09-30', progress: ['Evaluations accepted without rework', 'تقييمات مقبولة دون إعادة عمل'] }] },
+    slotLabels: [['Role or first name', 'الوظيفة أو الاسم الأول'], ['Review summary', 'ملخص التقييم']], slots: function (v) { return [v.who, v.summary]; },
+    live: function (v, l) { var t = B(l); return v.startDate ? t('6-month check-in: ' + D(addMonths(v.startDate, 6), 'en'), 'لقاء الستة أشهر: ' + D(addMonths(v.startDate, 6), 'ar')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], a = nonEmpty(v.areas, 'area');
+      o.push('# ' + t('Development plan', 'خطة التطوير') + ' — ' + plain(v.who));
+      o.push(t('Plan period: ', 'فترة الخطة: ') + D(v.startDate, l) + ' – ' + D(addMonths(v.startDate, 12), l));
+      a.forEach(function (x, i) {
+        o.push('## ' + t('Area ', 'المجال ') + (i + 1) + ': ' + plain(x.area));
+        o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Goal', 'الهدف'), x.goal || ''], [t('On the job', 'أثناء العمل'), x.onjob || ''], [t('Learning', 'التعلّم'), x.learn || ''], [t('Feedback', 'الملاحظات'), x.feedback || ''], [t('Manager support', 'دعم المدير'), x.support || ''], [t('Target date', 'التاريخ المستهدف'), D(x.target, l)], [t('How progress will be seen', 'كيف سيظهر التقدم'), x.progress || '']].filter(function (r, k) { return k === 0 || r[1]; })));
+      });
+      o.push('## ' + t('6-month check-in', 'لقاء الستة أشهر'), D(addMonths(v.startDate, 6), l) + '\n\n' + bullets([t('Progress against each area', 'التقدم في كل مجال'), t('What is working and what is not', 'ما ينجح وما لا ينجح'), t('Support still needed', 'الدعم المطلوب'), t('Adjust actions and dates', 'تعديل الإجراءات والتواريخ')].join('\n')));
+      if (v.opener) o.push('## ' + t('Opening line', 'عبارة الافتتاح'), plain(v.opener));
+      if (v.below === 'yes') {
+        var p = nonEmpty(v.plan, 'step'); o.push('## ' + t('Improvement plan', 'خطة التحسين'), p.length ? tableLines([[t('Step', 'الخطوة'), t('Support', 'الدعم'), t('Review date', 'تاريخ المراجعة')]].concat(p.map(function (x) { return [x.step, x.support, D(x.review, l)]; }))) : t('[Add measurable steps]', '[أضف خطوات قابلة للقياس]'));
+        if (v.conseq) o.push('## ' + t('If there is no improvement', 'إذا لم يحدث تحسن'), plain(v.conseq));
+      }
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.areas, 'areas', 'area', ['goal', 'onjob', 'learn', 'feedback', 'support', 'target', 'progress'], t('Name the development area.', 'اذكر مجال التطوير.')).concat(rowErrs(v.plan, 'plan', 'step', ['support', 'review'], t('Describe the step.', 'صِف الخطوة.'))), w = [], n = nonEmpty(v.areas, 'area').length, s = dparse(v.startDate);
+      (v.areas || []).forEach(function (x, i) { var d = dparse(x.target); if (x.area && isFinite(d) && isFinite(s) && (d < s || d > dparse(addMonths(v.startDate, 12)))) e.push({ key: 'areas', row: i, col: 'target', msg: t('The target date must fall within the 12-month plan.', 'يجب أن يقع التاريخ المستهدف ضمن خطة الـ12 شهرًا.') }); });
+      if (v.below === 'yes' && !e.length) {
+        var ds = nonEmpty(v.plan, 'step').map(function (x) { return dparse(x.review); }).filter(isFinite); if (!ds.length) w.push(t('Add review dates to the improvement plan.', 'أضف تواريخ مراجعة لخطة التحسين.')); else if (isFinite(s)) { var last = (Math.max.apply(null, ds) - s) / 864e5; if (last < 60 || last > 90) w.push(t('The last review is ' + Math.round(last) + ' days after the start. An improvement plan should run 60 to 90 days.', 'آخر مراجعة بعد ' + Math.round(last) + ' يومًا من البدء، وخطة التحسين تمتد من 60 إلى 90 يومًا.')); }
+      }
+      if (!e.length && n && (n < 2 || n > 3)) w.push(t('You have ' + n + ' development area(s). Choose 2 or 3.', 'لديك ' + n + ' مجال والمطلوب 2 أو 3.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
   // ---------- Generic tools (placeholder-driven forms) ----------
   function mkField(rawEn, rawAr, key) {
     var le = splitLabel(rawEn, false), la = splitLabel(rawAr || rawEn, true);

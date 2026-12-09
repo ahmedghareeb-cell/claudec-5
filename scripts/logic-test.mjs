@@ -71,8 +71,8 @@ ok(pr.includes('do not invent company policies'), 'prompt has safety instruction
 ok(P.promptMissing(t21, d21, 'en').length === 1, 'missing similar role flagged');
 ok(P.promptText(t21, d21, 'ar').includes('Tendering Engineer'), 'arabic prompt filled');
 // Generic tool
-const g = P.getTool('05-3'), dg = P.newDraft(); g.fields.forEach(f => { dg.v[f.key] = 'X ' + f.label[0]; });
-ok(!/\[TEAM\]/.test(P.promptText(g, dg, 'en')), 'generic prompt placeholders replaced');
+const g = P.getTool('06-1'), dg = P.newDraft(); g.fields.forEach(f => { dg.v[f.key] = 'X ' + f.label[0]; });
+ok(!/\[[A-Z][A-Z ]{2,}\]/.test(P.promptText(g, dg, 'en')), 'generic prompt placeholders replaced');
 for (const l of ['en', 'ar']) ok(P.unresolved(P.docText(g, dg, l)).length === 0, 'generic document fully resolved ' + l);
 
 // Documents + exports
@@ -155,6 +155,24 @@ ok(!/[\\/:*?"<>|\s]/.test(P.fileName({ title: ['a/b:c', ''], curated: null }, { 
   ok(e34.some(e => e.key === 'bandMax') && e34.some(e => e.key === 'chosen'), 'band order and unknown chosen code rejected');
   const d32 = P.newDraft(); d32.v = { role: 'R', qs: [{ criterion: 'X', behav: 'Are you married?' }] };
   ok(P.validate(P.getTool('03-2'), d32, 'en').warnings.some(w => /marital/.test(w)), 'sensitive question flagged');
+}
+
+// Communications (05) and performance reviews (07)
+{
+  eq(P.calc.words('One two  three. 4 five'), 5, 'word count ignores spacing');
+  eq(P.calc.privacy('mail a@b.com or 01012345678 ID 29001011234567'), ['id', 'email', 'phone'], 'privacy detector finds ID, email, phone');
+  ok(P.calc.health('he is sick') && P.calc.health('هو مريض') && !P.calc.health('lunch break'), 'health mention detector');
+  const log = [{ date: '2026-12-01' }, { date: '2026-12-05' }, { date: '2026-12-10' }, { date: '2026-12-15' }];
+  eq(P.calc.recency(log, '2026-01-01', '2026-12-31').flagged, true, 'recency bias flagged when evidence is bunched at year end');
+  eq(P.calc.recency([{ date: '2026-02-01' }, { date: '2026-05-01' }, { date: '2026-09-01' }], '2026-01-01', '2026-12-31').flagged, false, 'spread evidence passes recency check');
+  const v = (id, vals) => { const d = P.newDraft(); d.v = vals; return P.validate(P.getTool(id), d, 'en'); };
+  ok(v('05-4', { sender: 'MD', audience: 'All', situation: 's', companyAction: 'x', approved: 'no', contact: 'HR' }).errors.some(e => e.key === 'approved'), 'unapproved wellbeing promise blocked');
+  ok(v('05-3', { team: 'T', period: 'W1', headlines: 'a', metrics: [{ label: 'offers', total: '4', good: '6' }] }).errors.length > 0, 'successes above total rejected');
+  ok(v('05-3', { team: 'T', period: 'W1', headlines: 'a', attn: [{ item: 'late', owner: '' }] }).errors.some(e => e.col === 'owner'), 'delay without owner rejected');
+  ok(v('07-1', { role: 'R', periodStart: '2026-01-01', periodEnd: '2026-12-31', goals: [{ goal: 'g' }], behaviours: [{ name: 'Ownership', rating: 'meets', example: '' }] }).errors.some(e => e.col === 'example'), 'rating without example rejected');
+  ok(v('07-2', { role: 'R', periodStart: '2027-01-01', periodEnd: '2027-12-31', goals: [{ outcome: 'o', deadline: '2028-02-01' }] }).errors.some(e => e.col === 'deadline'), 'goal deadline after period rejected');
+  ok(v('07-4', { who: 'R', startDate: '2027-01-01', summary: 's', below: 'yes', areas: [{ area: 'A' }], plan: [{ step: 's', review: '2027-02-01' }] }).warnings.some(w => /60 to 90/.test(w)), 'improvement plan length checked');
+  eq(P.docText(P.getTool('05-2'), (() => { const d = P.newDraft(); d.v = { change: 'c', launchDate: '2027-02-01', audience: 'a', msgs: [{ name: 'Reminder', offset: '7' }, { name: 'Brief', offset: '-3' }] }; return d; })(), 'en').indexOf('Brief') < 0 ? 'x' : 'ok', 'ok', 'change plan document builds');
 }
 // No AI service anywhere in shipped code
 const shipped = ['app', 'tools', 'search', 'export', 'supabase'].map(f => fs.readFileSync(path.join(root, f + '.js'), 'utf8')).join('\n');
