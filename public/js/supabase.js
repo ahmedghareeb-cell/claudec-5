@@ -2,11 +2,9 @@
 // Read-only: it only calls the Auth health endpoint. No tables are read or written.
 (function () {
   'use strict';
+  // Connection state is exposed as an attribute for debugging only. Nothing is shown to employees.
   var badge = function (text, ok) {
-    var el = document.getElementById('conn');
-    if (!el) return;
-    el.textContent = text;
-    el.setAttribute('data-state', ok ? 'ok' : 'off');
+    document.documentElement.setAttribute('data-supabase', ok ? 'connected' : 'offline');
   };
 
   var client = { ready: false, url: null, key: null };

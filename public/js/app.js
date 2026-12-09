@@ -20,6 +20,9 @@
     lede: ['Copy-paste prompts, fill-in templates and worked examples for every stage of the employee lifecycle, in English and Arabic, with Egyptian labour-law checkpoints.', 'أوامر جاهزة للنسخ وقوالب قابلة للتعبئة وأمثلة تطبيقية لكل مرحلة من دورة حياة الموظف، بالعربية والإنجليزية، مع نقاط التزام بقانون العمل المصري.'],
     stats: ['10 modules', '10 وحدات', '40 tools', '40 أداة', 'English + العربية', 'English + العربية'],
     search: ['Search prompts and templates', 'ابحث في الأوامر والقوالب'],
+    startBtn: ['Start here', 'ابدأ هنا'],
+    reviewed: ['Last reviewed: 4 Nov 2026', 'آخر مراجعة: 4 نوفمبر 2026'],
+    sources: ['Sources', 'المصادر'],
     modules: ['The 10 modules', 'الوحدات العشر'],
     startTitle: ['Start here', 'ابدأ من هنا'],
     startText: ['Paste the company context into Claude once, then run any module. Includes the golden rules for using AI with people data.', 'الصق سياق الشركة في كلود مرة واحدة ثم شغّل أي وحدة. يتضمن القواعد الذهبية لاستخدام الذكاء الاصطناعي مع بيانات الموظفين.'],
@@ -110,6 +113,12 @@ Rules for every answer:
     return '<button type="button" class="btn ' + (cls || '') + '" data-copyctx="' + li + '">' + esc(label) + '</button>';
   }
 
+  // Sources and review date shown under every module's Egypt checkpoints.
+  function lawMeta() {
+    var links = START.src.map(function (s) { return '<a href="' + s[1] + '" rel="noopener" target="_blank">' + esc(s[0].split(':')[0]) + '</a>'; }).join(' · ');
+    return '<p class="note lawmeta"><b>' + esc(U.reviewed[L()]) + '</b><br>' + esc(U.sources[L()]) + ': ' + links + '</p>';
+  }
+
   /* ---------- views ---------- */
   function viewHome() {
     var stats = U.stats, s = '';
@@ -122,9 +131,9 @@ Rules for every answer:
     return '<section class="hero"><p class="eyebrow">' + esc(U.heroEyebrow[L()]) + '</p>' +
       '<h1>' + esc(U.h1a[L()]) + '<em>' + esc(U.h1b[L()]) + '</em></h1><hr class="rule">' +
       '<p class="lede">' + esc(U.lede[L()]) + '</p><ul class="stats">' + s + '</ul>' +
-      '<div class="search"><input id="q" type="search" autocomplete="off" placeholder="' + esc(U.search[L()]) + '" aria-label="' + esc(U.search[L()]) + '" value="' + esc(query) + '"></div></section>' +
+      '<div class="searchrow"><div class="search"><input id="q" type="search" autocomplete="off" placeholder="' + esc(U.search[L()]) + '" aria-label="' + esc(U.search[L()]) + '" value="' + esc(query) + '"></div><a class="btn fill start-btn" href="#start-here">' + esc(U.startBtn[L()]) + ' ' + ARROW() + '</a></div></section>' +
       '<section class="sec" id="results" hidden></section>' +
-      '<div id="homebody"><section class="sec"><div class="start"><h2>' + esc(U.startTitle[L()]) + '</h2><p>' + esc(U.startText[L()]) + '</p><a class="btn" href="#start-here">' + esc(U.open[L()]) + ' ' + ARROW() + '</a></div></section>' +
+      '<div id="homebody">' +
       '<section class="sec"><div class="sec-h"><h2>' + esc(U.modules[L()]) + '</h2></div><div class="grid">' + cards + '</div></section></div>';
   }
 
@@ -140,11 +149,15 @@ Rules for every answer:
       '<pre class="code" dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + ph(START.ctx[L()]) + '</pre></div></section>' +
       '<section class="sec"><div class="sec-h"><h2>' + esc(START.stepsTitle[L()]) + '</h2></div><ol class="steps">' + steps + '</ol></section>' +
       '<section class="sec"><div class="sec-h"><h2>' + esc(START.rulesTitle[L()]) + '</h2></div><ul class="rules">' + rules + '</ul></section>' +
-      '<section class="sec"><div class="sec-h"><h2>' + esc(START.srcTitle[L()]) + '</h2></div><ul class="src">' + src + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p></section>';
+      '<section class="sec"><div class="sec-h"><h2>' + esc(START.srcTitle[L()]) + '</h2></div><ul class="src">' + src + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p><p class="note lawmeta"><b>' + esc(U.reviewed[L()]) + '</b></p></section>';
   }
 
-  function viewModule(mi) {
+  function viewModule(mi, deepCi) {
     var m = MODULES[mi], dir = lang === 'ar' ? 'rtl' : 'ltr';
+    if (deepCi !== null && deepCi >= 0 && deepCi < m.comps.length) {
+      for (var dk in openSet) if (dk.indexOf(mi + ':') === 0) delete openSet[dk];
+      openSet[mi + ':' + deepCi] = true;
+    }
     var has = false;
     for (var k in openSet) if (k.indexOf(mi + ':') === 0) { has = true; break; }
     if (!has) openSet[mi + ':0'] = true;
@@ -166,7 +179,7 @@ Rules for every answer:
       '<div class="feed"><b>' + esc(U.feed[L()]) + '</b>' + esc(T(m.feed)) + '</div></section>' +
       '<section class="sec"><div class="sec-h"><h2>' + esc(U.tools[L()]) + '</h2></div>' + tools + '</section>' +
       '<section class="sec"><div class="sec-h"><h2>' + esc(U.example[L()]) + '</h2></div><div class="ex"><div class="s"><b>' + esc(U.scen[L()]) + '</b>' + esc(T(m.ex.s)) + '</div><div class="o"><b>' + esc(U.res[L()]) + '</b><pre dir="' + dir + '">' + esc(m.ex.o[L()]) + '</pre></div></div></section>' +
-      '<section class="sec"><div class="sec-h"><h2>' + esc(U.law[L()]) + '</h2></div><ul class="law">' + law + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p></section>' + pn;
+      '<section class="sec"><div class="sec-h"><h2>' + esc(U.law[L()]) + '</h2></div><ul class="law">' + law + '</ul><p class="note">' + esc(U.lawNote[L()]) + '</p>' + lawMeta() + '</section>' + pn;
   }
 
   /* ---------- search ---------- */
@@ -184,19 +197,21 @@ Rules for every answer:
     });
     body.hidden = true; box.hidden = false;
     box.innerHTML = hits.length ? hits.slice(0, 24).map(function (h) {
-      return '<a class="hit" href="#module-' + h.m.id + '" data-open="' + h.mi + ':' + h.ci + '"><small>' + h.m.id + ' · ' + esc(T(h.m.title)) + '</small><br><b>' + esc(T(h.c.t)) + '</b><br><span class="tdesc">' + esc(T(h.c.d)) + '</span></a>';
+      return '<a class="hit" href="#module-' + h.m.id + '/' + (h.ci + 1) + '"><small>' + h.m.id.replace(/^0/, '') + '.' + (h.ci + 1) + ' · ' + esc(T(h.m.title)) + '</small><br><b>' + esc(T(h.c.t)) + '</b><br><span class="tdesc">' + esc(T(h.c.d)) + '</span></a>';
     }).join('') : '<p class="empty">' + esc(U.none[L()]) + '</p>';
   }
 
   /* ---------- router ---------- */
-  function render() {
+  function render(routeChanged) {
     var h = (location.hash || '').replace('#', '');
-    var html;
-    var mm = /^module-(\d\d)$/.exec(h);
+    var html, deepKey = null;
+    var mm = /^module-(\d\d)(?:\/(\d+))?$/.exec(h);
     if (mm) {
       var idx = -1;
       MODULES.forEach(function (m, i) { if (m.id === mm[1]) idx = i; });
-      html = idx >= 0 ? viewModule(idx) : viewHome();
+      var deepCi = (routeChanged && idx >= 0 && mm[2]) ? +mm[2] - 1 : null;
+      if (deepCi !== null && deepCi >= 0 && deepCi < MODULES[idx].comps.length) deepKey = idx + ':' + deepCi; else deepCi = null;
+      html = idx >= 0 ? viewModule(idx, deepCi) : viewHome();
     } else if (h === 'start-here') html = viewStart();
     else html = viewHome();
     document.documentElement.lang = lang;
@@ -204,6 +219,14 @@ Rules for every answer:
     document.getElementById('brand1').textContent = lang === 'ar' ? 'باور هاوس' : 'Power House';
     document.getElementById('brand2').textContent = lang === 'ar' ? 'الموارد البشرية' : 'HR Toolkit';
     document.getElementById('app').innerHTML = html;
+    if (routeChanged) {
+      var target = deepKey && document.querySelector('details.tool[data-key="' + deepKey + '"]');
+      if (target) {
+        target.classList.add('flash');
+        target.scrollIntoView({ block: 'start' });
+        setTimeout(function () { target.classList.remove('flash'); }, 1800);
+      } else window.scrollTo(0, 0);
+    }
     document.getElementById('foot').textContent = U.footer[L()];
     document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
     if (document.getElementById('q')) runSearch();
@@ -250,8 +273,6 @@ Rules for every answer:
       doCopy(MODULES[+p[0]].comps[+p[1]][p[2]][+p[3]], t);
     } else if (t.dataset.copyctx !== undefined) {
       doCopy(START.ctx[+t.dataset.copyctx], t);
-    } else if (t.dataset.open) {
-      openSet[t.dataset.open] = true;
     }
   });
   document.addEventListener('toggle', function (e) {
@@ -261,6 +282,6 @@ Rules for every answer:
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'q') { query = e.target.value; runSearch(); }
   });
-  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
-  render();
+  window.addEventListener('hashchange', function () { render(true); });
+  render(true);
 })();
