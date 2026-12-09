@@ -39,6 +39,9 @@ jobs:
           mkdir _site
           cp -r public/. _site/
           touch _site/.nojekyll
+          # Stamp asset URLs with the commit so browsers never mix a new page with cached old scripts.
+          sed -i -E "s#(href=\"styles\.css|src=\"js/[a-z]+\.js)\"#\1?v=${GITHUB_SHA::7}\"#g" _site/index.html
+          test "$(grep -c '?v=' _site/index.html)" -ge 4 || { echo "cache-busting stamp failed"; exit 1; }
           node -e "require('fs').writeFileSync('_site/config.json', JSON.stringify({ supabaseUrl: process.env.SUPABASE_URL, supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY }))"
 
       - uses: actions/configure-pages@v5
