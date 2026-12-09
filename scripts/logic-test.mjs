@@ -70,10 +70,8 @@ ok(pr.includes('Tendering Engineer') && !pr.includes('[JOB TITLE]'), 'prompt fil
 ok(pr.includes('do not invent company policies'), 'prompt has safety instructions');
 ok(P.promptMissing(t21, d21, 'en').length === 1, 'missing similar role flagged');
 ok(P.promptText(t21, d21, 'ar').includes('Tendering Engineer'), 'arabic prompt filled');
-// Generic tool
-const g = P.getTool('08-2'), dg = P.newDraft(); g.fields.forEach(f => { dg.v[f.key] = 'X ' + f.label[0]; });
-ok(!/\[[A-Z][A-Z ]{2,}\]/.test(P.promptText(g, dg, 'en')), 'generic prompt placeholders replaced');
-for (const l of ['en', 'ar']) ok(P.unresolved(P.docText(g, dg, l)).length === 0, 'generic document fully resolved ' + l);
+// Every tool has a curated form (the generic engine remains only as a fallback for new content)
+ok(P.TOOLS.every(t => t.curated), 'all 40 tools are curated');
 
 // Documents + exports
 const doc = P.docText(t33, d33, 'en');
@@ -193,6 +191,27 @@ ok(!/[\\/:*?"<>|\s]/.test(P.fileName({ title: ['a/b:c', ''], curated: null }, { 
   ok(v('09-4', { findings: 'f', startDate: '2027-04-01', actions: [{ change: 'c', owner: 'o', date: '2027-09-01' }] }).warnings.some(w => /90 days/.test(w)), 'action after 90 days flagged');
   ok(v('09-4', { findings: 'f', startDate: '2027-04-01', actions: [{ change: 'c', date: '2027-05-01' }] }).errors.some(e => e.col === 'owner'), 'action without owner rejected');
   ok(v('09-3', { minGroup: '5', scores: [{ theme: 'W', team: 'A', n: '9', score: '3' }], comments: [{ theme: 'x', quote1: 'call me on 01012345678' }] }).warnings.some(w => /phone/.test(w)), 'identifying detail in quotes flagged');
+}
+
+// Policies (08) and people reports (10)
+{
+  const v = (id, vals) => { const d = P.newDraft(); d.v = vals; return P.validate(P.getTool(id), d, 'en'); };
+  const pl = P.calc.policyLegal([{ text: 'Staff may be dismissed after 3 warnings', legal: 'no' }, { text: 'Remote days are agreed', legal: 'yes' }, { text: 'Lunch is at 1pm', legal: 'no' }]);
+  eq([pl.flagged, pl.suspect], [[2], [1]], 'policy statements needing legal check detected');
+  ok(v('08-1', { name: 'P', problem: 'x', who: 'w', stmts: [{ text: 'Overtime is paid', legal: '' }] }).errors.some(e => e.col === 'legal'), 'legal dependency must be answered');
+  ok(v('08-1', { name: 'P', problem: 'x', who: 'w', effective: '2027-04-01', review: '2027-01-01', stmts: [{ text: 'a', legal: 'no' }] }).errors.some(e => e.key === 'review'), 'review before effective rejected');
+  const d81 = P.newDraft(); d81.v = { name: 'P', problem: 'x', who: 'w', stmts: [{ text: 'Overtime rules apply', legal: 'yes' }] };
+  const t81 = P.docText(P.getTool('08-1'), d81, 'en'); ok(t81.includes('[LEGAL CHECK]') && !/Approved/.test(t81.replace('approve it', '')), 'policy doc lists legal checks and is not marked approved');
+  ok(v('08-2', { policy: 'P', text: 't', overall: 'ready', issues: [{ issue: 'i', sev: 'high', fix: 'f' }] }).errors.some(e => e.key === 'overall'), 'ready with a high issue rejected');
+  ok(v('08-2', { policy: 'P', text: 't', overall: 'changes', issues: [{ issue: 'i', sev: '', fix: '' }] }).errors.length >= 2, 'issue needs severity and wording');
+  const hb = P.calc.handbook([{ chapter: 'A', exists: 'no', risk: 'low', effort: 's' }, { chapter: 'B', exists: 'no', risk: 'high', effort: 'l' }, { chapter: 'C', exists: 'yes' }]);
+  eq(hb.missing.map(x => x.chapter), ['B', 'A'], 'missing policies ranked by risk');
+  ok(v('08-3', { chapters: [{ chapter: 'A', exists: 'no' }] }).errors.some(e => e.col === 'risk'), 'missing policy needs risk estimate');
+  eq(P.calc.countItems('a; b, c\nd'), 4, 'policy item count');
+  const hc = P.calc.headcount([{ dept: 'A', start: '10', joiners: '2', leavers: '1', tin: '1', tout: '0', budget: '10' }, { dept: 'B', start: '5', joiners: '0', leavers: '0', budget: '5' }], '2027-03-31', [{ role: 'R', opened: '2027-03-01' }]);
+  eq([hc.list[0].end, hc.list[0].variance, hc.list[0].pct, hc.list[0].flag, hc.tot.end, hc.open[0].days], [12, 2, 20, true, 17, 30], 'headcount roll-forward, variance, flag, days open');
+  ok(v('10-1', { month: 'M', asOf: '2027-03-31', depts: [{ dept: 'A', start: '1', leavers: '5', budget: '2' }] }).errors.length > 0, 'negative ending headcount rejected');
+  ok(v('10-4', { month: 'M', kpis: [{ metric: 'Headcount', value: '1' }], decisions: [{ decision: 'd' }], dict: [{ metric: 'Headcount', formula: 'f' }] }).errors.some(e => e.key === 'dict'), 'dictionary needs source and owner');
 }
 // No AI service anywhere in shipped code
 const shipped = ['app', 'tools', 'search', 'export', 'supabase'].map(f => fs.readFileSync(path.join(root, f + '.js'), 'utf8')).join('\n');

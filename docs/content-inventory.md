@@ -1,6 +1,6 @@
 # Content inventory and export mapping
 
-Curated = hand-built form with validation and calculations. Derived = form fields come from the placeholders in the approved prompt and template, so content owners edit `public/js/data.js` only.
+All 40 tools have hand-built forms with validation and calculations. The generic placeholder-driven engine remains only as a fallback for new content added to `public/js/data.js`.
 
 | ID | Tool | Form | Fields | Required | Prompt slots | Exports |
 |---|---|---|---|---|---|---|
@@ -32,15 +32,15 @@ Curated = hand-built form with validation and calculations. Derived = form field
 | 07-2 | Goal setting framework | curated | 7 | 6 | 3 | DOCX, PDF (print) |
 | 07-3 | Rating guidance | curated | 3 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 07-4 | Development planning | curated | 8 | 4 | 2 | DOCX, PDF (print) |
-| 08-1 | Policy templates | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 08-2 | Key legal considerations | derived from approved prompt/template | 2 | 1 | 1 | DOCX, PDF (print), XLSX |
-| 08-3 | Employee handbook outline | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 08-1 | Policy templates | curated | 18 | 4 | 3 | DOCX, PDF (print) |
+| 08-2 | Key legal considerations | curated | 5 | 4 | 1 | DOCX, PDF (print), XLSX |
+| 08-3 | Employee handbook outline | curated | 2 | 1 | 1 | DOCX, PDF (print), XLSX |
 | 08-4 | Update and review guidance | curated | 3 | 2 | 0 | DOCX, PDF (print), XLSX |
 | 09-1 | Survey templates | curated | 7 | 4 | 3 | DOCX, PDF (print), XLSX |
 | 09-2 | Pulse check questions | curated | 7 | 5 | 2 | DOCX, PDF (print) |
 | 09-3 | Analysis framework | curated | 5 | 2 | 1 | DOCX, PDF (print), XLSX |
 | 09-4 | Action planning | curated | 6 | 3 | 1 | DOCX, PDF (print), XLSX |
-| 10-1 | Headcount reports | derived from approved prompt/template | 1 | 1 | 1 | DOCX, PDF (print), XLSX |
+| 10-1 | Headcount reports | curated | 7 | 3 | 1 | DOCX, PDF (print), XLSX |
 | 10-2 | Attrition analysis | curated | 8 | 5 | 2 | DOCX, PDF (print), XLSX |
 | 10-3 | Diversity metrics | curated | 4 | 3 | 0 | DOCX, PDF (print), XLSX |
-| 10-4 | Custom report templates | derived from approved prompt/template | 1 | 0 | 0 | DOCX, PDF (print) |
+| 10-4 | Custom report templates | curated | 8 | 4 | 0 | DOCX, PDF (print) |

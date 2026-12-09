@@ -1645,6 +1645,224 @@
     }
   };
 
+  // ---------- Policies (08) and people reports (10) ----------
+  var LEGAL_TRIGGER = /dismiss|terminat|probation|overtime|working hours|salary deduction|deduct|leave|maternity|insurance|notice period|end of service|disciplin|suspend|فصل|إنهاء|تجربة|إضافي|ساعات العمل|خصم|إجازة|أمومة|تأمين|إخطار|جزاء|إيقاف/i;
+  PH.calc.policyLegal = function (rows) {
+    var list = nonEmpty(rows, 'text'), flagged = [], suspect = [];
+    list.forEach(function (r, i) { if (r.legal === 'yes') flagged.push(i + 1); else if (LEGAL_TRIGGER.test(r.text)) suspect.push(i + 1); });
+    return { count: list.length, flagged: flagged, suspect: suspect };
+  };
+  var LEG = [{ v: 'yes', l: ['Depends on labour law [LEGAL CHECK]', 'يعتمد على قانون العمل [مراجعة قانونية]'] }, { v: 'no', l: ['No legal dependency', 'لا اعتماد قانوني'] }];
+
+  CUR['08-1'] = {
+    qualifier: function (v) { return v.name; }, hasCalc: true,
+    fields: [
+      F('name', 'Policy name', 'اسم السياسة', { required: true, max: 100, example: ['Remote Work Policy', 'سياسة العمل عن بعد'] }), F('problem', 'Problem or requirement', 'المشكلة أو المتطلب', { type: 'textarea', required: true, max: 600, example: ['Staff ask to work from home on tender-free days; we need clear rules.', 'يطلب الموظفون العمل من المنزل في أيام خلو المناقصات ونحتاج قواعد واضحة.'] }),
+      F('who', 'Applies to', 'تنطبق على', { required: true, max: 120, example: ['Office-based employees after probation', 'موظفو المكتب بعد انتهاء فترة التجربة'] }),
+      F('purpose', 'Purpose', 'الغرض', { type: 'textarea', max: 400 }), F('scope', 'Scope', 'النطاق', { type: 'textarea', max: 400 }),
+      F('defs', 'Definitions', 'التعريفات', { type: 'rows', minRows: 1, maxRows: 10, columns: [{ key: 'term', label: ['Term', 'المصطلح'], type: 'text', max: 60 }, { key: 'meaning', label: ['Plain-language meaning', 'المعنى بلغة بسيطة'], type: 'text', max: 200 }] }),
+      F('stmts', 'Policy statements', 'بنود السياسة', { type: 'rows', required: true, minRows: 1, maxRows: 30, columns: [{ key: 'text', label: ['Statement', 'البند'], type: 'text', max: 300 }, { key: 'legal', label: ['Legal dependency', 'الاعتماد القانوني'], type: 'select', options: LEG }] }),
+      F('resEmp', 'Employee responsibilities', 'مسؤوليات الموظف', { type: 'textarea', max: 400 }), F('resMgr', 'Manager responsibilities', 'مسؤوليات المدير', { type: 'textarea', max: 400 }), F('resHr', 'HR responsibilities', 'مسؤوليات الموارد البشرية', { type: 'textarea', max: 400 }),
+      F('steps', 'Procedure, step by step', 'الإجراء خطوة بخطوة', { type: 'rows', minRows: 1, maxRows: 15, columns: [{ key: 'step', label: ['Step', 'الخطوة'], type: 'text', max: 200 }] }),
+      F('exceptions', 'Exceptions', 'الاستثناءات', { type: 'textarea', max: 400 }), F('approver', 'Who approves exceptions', 'من يعتمد الاستثناءات', { max: 80 }), F('breach', 'Consequences of breach', 'عواقب المخالفة', { type: 'textarea', max: 400 }), F('related', 'Related documents', 'مستندات ذات صلة', { max: 200 }),
+      F('owner', 'Policy owner (role)', 'مالك السياسة (الدور)', { max: 80 }), dateF('effective', 'Effective date', 'تاريخ السريان', false, '2027-04-01'), dateF('review', 'Review date', 'تاريخ المراجعة', false, '2028-04-01')
+    ],
+    example: { stmts: [{ text: ['Employees may work remotely up to two days a week with manager approval.', 'يجوز للموظف العمل عن بعد حتى يومين أسبوعيًا بموافقة المدير.'], legal: 'no' }, { text: ['Remote days do not change working hours or leave entitlements.', 'لا تغيّر أيام العمل عن بعد ساعات العمل أو استحقاقات الإجازات.'], legal: 'yes' }] },
+    slotLabels: [['Policy name', 'اسم السياسة'], ['Problem or requirement', 'المشكلة أو المتطلب'], ['Applies to', 'تنطبق على']], slots: function (v) { return [v.name, v.problem, v.who]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.policyLegal(v.stmts); return c.count ? t(c.count + ' statement(s) · ' + c.flagged.length + ' marked for legal check' + (c.suspect.length ? ' · ' + c.suspect.length + ' may need it ⚠' : ''), c.count + ' بند · ' + c.flagged.length + ' معلَّم للمراجعة القانونية' + (c.suspect.length ? ' · ' + c.suspect.length + ' قد يحتاجها ⚠' : '')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], st = nonEmpty(v.stmts, 'text'), flagged = [];
+      o.push('# ' + t('Policy', 'سياسة') + ' — ' + plain(v.name));
+      o.push('## 1. ' + t('Purpose', 'الغرض'), v.purpose ? plain(v.purpose) : plain(v.problem), '## 2. ' + t('Scope', 'النطاق'), v.scope ? plain(v.scope) : t('Applies to: ', 'تنطبق على: ') + plain(v.who));
+      var d = nonEmpty(v.defs, 'term'); if (d.length) o.push('## 3. ' + t('Definitions', 'التعريفات'), tableLines([[t('Term', 'المصطلح'), t('Meaning', 'المعنى')]].concat(d.map(function (r) { return [r.term, r.meaning]; }))));
+      o.push('## 4. ' + t('Policy statements', 'بنود السياسة'), st.map(function (r, i) { var tag = r.legal === 'yes' ? ' [LEGAL CHECK]' : ''; if (tag) flagged.push((i + 1) + '. ' + r.text); return '4.' + (i + 1) + ' ' + plain(r.text) + tag; }).join('\n\n'));
+      o.push('## 5. ' + t('Responsibilities', 'المسؤوليات'), bullets([v.resEmp ? t('Employee: ', 'الموظف: ') + v.resEmp : '', v.resMgr ? t('Manager: ', 'المدير: ') + v.resMgr : '', v.resHr ? t('HR: ', 'الموارد البشرية: ') + v.resHr : ''].filter(Boolean).join('\n')) || t('[Add responsibilities]', '[أضف المسؤوليات]'));
+      var s = nonEmpty(v.steps, 'step'); o.push('## 6. ' + t('Procedure', 'الإجراء'), s.length ? s.map(function (r, i) { return (i + 1) + '. ' + plain(r.step); }).join('\n\n') : t('[Add the steps]', '[أضف الخطوات]'));
+      o.push('## 7. ' + t('Exceptions', 'الاستثناءات'), (v.exceptions ? plain(v.exceptions) : t('[Add exceptions or write "none"]', '[أضف الاستثناءات أو اكتب "لا يوجد"]')) + (v.approver ? '\n\n' + t('Approved by: ', 'يعتمدها: ') + v.approver : ''));
+      o.push('## 8. ' + t('Consequences of breach', 'عواقب المخالفة'), v.breach ? plain(v.breach) : t('[Add consequences]', '[أضف العواقب]'));
+      if (v.related) o.push('## 9. ' + t('Related documents', 'مستندات ذات صلة'), plain(v.related));
+      o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Owner', 'المالك'), v.owner || ''], [t('Effective date', 'تاريخ السريان'), D(v.effective, l)], [t('Review date', 'تاريخ المراجعة'), D(v.review, l)], [t('Status', 'الحالة'), t('Draft until HR and legal counsel approve', 'مسودة حتى تعتمدها الموارد البشرية والمستشار القانوني')]].filter(function (r, k) { return k === 0 || r[1]; })));
+      o.push('## ' + t('Legal check list for counsel', 'قائمة المراجعة القانونية للمستشار'), flagged.length ? bullets(flagged.join('\n')) : t('No statement has been marked yet. Counsel should still review the whole policy.', 'لم يُعلَّم أي بند بعد. وعلى المستشار مراجعة السياسة كاملة.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.stmts, 'stmts', 'text', ['legal'], t('Write the statement.', 'اكتب البند.')).concat(rowErrs(v.defs, 'defs', 'term', ['meaning'], t('Enter the term.', 'أدخل المصطلح.')), rowErrs(v.steps, 'steps', 'step', [], t('Write the step.', 'اكتب الخطوة.'))), w = [], s = dparse(v.effective), r = dparse(v.review);
+      if (isFinite(s) && isFinite(r) && r <= s) e.push({ key: 'review', msg: t('The review date must be after the effective date.', 'يجب أن يكون تاريخ المراجعة بعد تاريخ السريان.') });
+      (v.stmts || []).forEach(function (x, i) { if (x.text && !x.legal) e.push({ key: 'stmts', row: i, col: 'legal', msg: t('Say whether this statement depends on labour law.', 'حدد هل يعتمد هذا البند على قانون العمل.') }); });
+      if (!e.length) { var c = PH.calc.policyLegal(v.stmts); if (c.suspect.length) w.push(t('Statement(s) ' + c.suspect.join(', ') + ' mention a topic that labour law usually covers but are not marked for legal check.', 'البنود ' + c.suspect.join('، ') + ' تتناول موضوعًا يغطيه قانون العمل عادة لكنها غير معلَّمة للمراجعة القانونية.')); if (v.breach && LEGAL_TRIGGER.test(v.breach) && !c.flagged.length) w.push(t('Consequences mention dismissal or discipline. Have counsel confirm them.', 'العواقب تذكر الفصل أو التأديب. اطلب تأكيد المستشار.')); [['resEmp', 'Employee responsibilities', 'مسؤوليات الموظف'], ['resMgr', 'Manager responsibilities', 'مسؤوليات المدير'], ['resHr', 'HR responsibilities', 'مسؤوليات الموارد البشرية'], ['owner', 'Policy owner', 'مالك السياسة'], ['effective', 'Effective date', 'تاريخ السريان'], ['review', 'Review date', 'تاريخ المراجعة']].forEach(function (k) { if (!v[k[0]] && w.length < 6) w.push(t('Not filled in yet: ' + k[1], 'لم يُملأ بعد: ' + k[2])); }); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  var SEV = [{ v: 'high', l: ['High', 'مرتفعة'] }, { v: 'medium', l: ['Medium', 'متوسطة'] }, { v: 'low', l: ['Low', 'منخفضة'] }];
+  var OVR = [{ v: 'ready', l: ['Ready for counsel', 'جاهزة للمستشار'] }, { v: 'changes', l: ['Needs changes', 'تحتاج تعديلات'] }, { v: 'rewrite', l: ['Needs legal rewrite', 'تحتاج إعادة صياغة قانونية'] }];
+  CUR['08-2'] = {
+    qualifier: function (v) { return v.policy; }, hasCalc: true,
+    fields: [
+      F('policy', 'Policy reviewed', 'السياسة محل المراجعة', { required: true, max: 100, example: ['Remote Work Policy', 'سياسة العمل عن بعد'] }),
+      F('text', 'Policy text to review (paste)', 'نص السياسة للمراجعة (الصق)', { type: 'textarea', required: true, max: 6000, example: ['1. Employees may work remotely two days a week.\n2. Remote days may be cancelled at any time without notice.', '1. يجوز العمل عن بعد يومين أسبوعيًا.\n2. يجوز إلغاء أيام العمل عن بعد في أي وقت دون إخطار.'] }),
+      F('issues', 'Issues found', 'المسائل المرصودة', { type: 'rows', required: true, minRows: 1, maxRows: 30, columns: [{ key: 'issue', label: ['Statement or issue', 'البند أو المسألة'], type: 'text', max: 250 }, { key: 'sev', label: ['Severity', 'الخطورة'], type: 'select', options: SEV }, { key: 'why', label: ['Why it matters', 'لماذا يهم'], type: 'text', max: 250 }, { key: 'fix', label: ['Proposed wording', 'الصياغة المقترحة'], type: 'text', max: 300 }, { key: 'legal', label: ['Confirm with legal?', 'تأكيد من القانونيين؟'], type: 'select', options: YN }] }),
+      F('missing', 'Missing elements', 'عناصر ناقصة', { type: 'textarea', max: 600 }), F('overall', 'Overall (your judgement)', 'التقييم العام (حكمك)', { type: 'select', required: true, options: OVR })
+    ],
+    example: { overall: 'changes', issues: [{ issue: ['"Remote days may be cancelled at any time without notice"', '"يجوز إلغاء أيام العمل عن بعد في أي وقت دون إخطار"'], sev: 'medium', why: ['May conflict with agreed working terms', 'قد يتعارض مع شروط العمل المتفق عليها'], fix: ['"Remote days may be changed with 5 working days\' notice"', '"يجوز تعديل أيام العمل عن بعد بإخطار 5 أيام عمل"'], legal: 'yes' }] },
+    slotLabels: [['Policy text', 'نص السياسة']], slots: function (v) { return [v.text]; },
+    live: function (v, l) { var t = B(l), c = sevCount(v.issues); return c.n ? t(c.n + ' issue(s): ' + c.high + ' high, ' + c.medium + ' medium, ' + c.low + ' low', c.n + ' مسألة: ' + c.high + ' مرتفعة، ' + c.medium + ' متوسطة، ' + c.low + ' منخفضة') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], i = nonEmpty(v.issues, 'issue'), order = { high: 0, medium: 1, low: 2 };
+      i = i.slice().sort(function (a, b) { return (order[a.sev] == null ? 3 : order[a.sev]) - (order[b.sev] == null ? 3 : order[b.sev]); });
+      o.push('# ' + t('Legal review', 'مراجعة قانونية') + ' — ' + plain(v.policy));
+      o.push(t('This is a first filter prepared by HR, not legal advice. Legal counsel approves the policy.', 'هذه تصفية أولية من الموارد البشرية وليست استشارة قانونية. والمستشار القانوني هو من يعتمد السياسة.'));
+      o.push(tableLines([[t('Issue', 'المسألة'), t('Severity', 'الخطورة'), t('Why', 'السبب'), t('Proposed wording', 'الصياغة المقترحة'), t('Confirm with legal', 'تأكيد قانوني')]].concat(i.map(function (r) { return [r.issue, r.sev ? opt(SEV, r.sev, l) : '', r.why, r.fix, r.legal ? opt(YN, r.legal, l) : '']; }))));
+      if (v.missing) o.push('## ' + t('Missing elements', 'عناصر ناقصة'), plain(v.missing));
+      o.push('## ' + t('Overall', 'التقييم العام'), v.overall ? opt(OVR, v.overall, l) : t('[Choose]', '[اختر]'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.issues, 'issues', 'issue', ['sev', 'why', 'fix', 'legal'], t('Describe the issue.', 'صِف المسألة.')), w = [], c = sevCount(v.issues);
+      (v.issues || []).forEach(function (r, k) { if (r.issue && !r.sev) e.push({ key: 'issues', row: k, col: 'sev', msg: t('Choose a severity.', 'اختر الخطورة.') }); if (r.issue && !r.fix) e.push({ key: 'issues', row: k, col: 'fix', msg: t('Propose compliant wording.', 'اقترح صياغة متوافقة.') }); });
+      if (v.overall === 'ready' && c.high) e.push({ key: 'overall', msg: t('A policy with high-severity issues cannot be "ready for counsel".', 'سياسة بها مسائل عالية الخطورة لا يمكن أن تكون "جاهزة للمستشار".') });
+      if (!e.length) { if (v.overall === 'ready' && c.medium) w.push(t('Medium issues remain. Consider "Needs changes".', 'ما زالت هناك مسائل متوسطة. فكّر في "تحتاج تعديلات".')); if (c.high > 2 && v.overall === 'changes') w.push(t('Several high issues. Consider "Needs legal rewrite".', 'مسائل عالية متعددة. فكّر في "تحتاج إعادة صياغة قانونية".')); if (v.overall === 'rewrite' && !c.high) w.push(t('No high-severity issue is listed. Check the overall rating.', 'لا توجد مسألة عالية الخطورة. راجع التقييم العام.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+  function sevCount(rows) { var c = { n: 0, high: 0, medium: 0, low: 0 }; nonEmpty(rows, 'issue').forEach(function (r) { c.n++; if (c[r.sev] != null) c[r.sev]++; }); return c; }
+
+  var EXISTS = [{ v: 'yes', l: ['Yes', 'نعم'] }, { v: 'part', l: ['Partly', 'جزئيًا'] }, { v: 'no', l: ['No', 'لا'] }];
+  var RISK = [{ v: 'high', l: ['High', 'مرتفع'] }, { v: 'medium', l: ['Medium', 'متوسط'] }, { v: 'low', l: ['Low', 'منخفض'] }];
+  var EFF = [{ v: 's', l: ['Small', 'صغير'] }, { v: 'm', l: ['Medium', 'متوسط'] }, { v: 'l', l: ['Large', 'كبير'] }];
+  PH.calc.handbook = function (rows) {
+    var rk = { high: 0, medium: 1, low: 2 }, ef = { s: 0, m: 1, l: 2 };
+    var miss = nonEmpty(rows, 'chapter').filter(function (r) { return r.exists === 'no' || r.exists === 'part'; });
+    miss.sort(function (a, b) { return (rk[a.risk] == null ? 3 : rk[a.risk]) - (rk[b.risk] == null ? 3 : rk[b.risk]) || (ef[a.effort] == null ? 3 : ef[a.effort]) - (ef[b.effort] == null ? 3 : ef[b.effort]); });
+    return { missing: miss, total: nonEmpty(rows, 'chapter').length };
+  };
+  PH.calc.countItems = function (s) { return String(s || '').split(/[;\n،,]/).map(function (x) { return x.trim(); }).filter(Boolean).length; };
+  CUR['08-3'] = {
+    qualifier: function () { return ''; }, hasCalc: true,
+    fields: [
+      F('existing', 'Existing policies', 'السياسات القائمة', { type: 'textarea', max: 800, example: ['Attendance policy; Code of conduct', 'سياسة الحضور؛ مدونة السلوك'] }),
+      F('chapters', 'Chapters', 'الفصول', { type: 'rows', required: true, minRows: 1, maxRows: 20, columns: [{ key: 'chapter', label: ['Chapter', 'الفصل'], type: 'text', max: 80 }, { key: 'purpose', label: ['One-line purpose', 'الغرض في سطر'], type: 'text', max: 160 }, { key: 'policies', label: ['Policies (4 to 6, separate with ;)', 'السياسات (4 إلى 6، افصل بـ ؛)'], type: 'text', max: 400 }, { key: 'exists', label: ['Exists?', 'موجودة؟'], type: 'select', options: EXISTS }, { key: 'risk', label: ['Risk if missing', 'الخطر عند الغياب'], type: 'select', options: RISK }, { key: 'effort', label: ['Effort to write', 'جهد الكتابة'], type: 'select', options: EFF }] })
+    ],
+    defaults: { chapters: [['Welcome and values', 'الترحيب والقيم'], ['Employment basics', 'أساسيات التوظيف'], ['Pay and benefits', 'الأجور والمزايا'], ['Leave', 'الإجازات'], ['Conduct and ethics', 'السلوك والأخلاقيات'], ['Confidentiality and data protection', 'السرية وحماية البيانات'], ['Safety and site rules', 'السلامة وقواعد المواقع'], ['Remote and hybrid work', 'العمل عن بعد والهجين'], ['Performance and development', 'الأداء والتطوير'], ['Discipline and grievance', 'التأديب والتظلم'], ['Anti-harassment', 'مكافحة التحرش'], ['Use of IT and AI tools', 'استخدام أدوات التقنية والذكاء الاصطناعي'], ['Leaving the company', 'ترك الشركة']].map(function (c) { return { chapter: c }; }) },
+    slotLabels: [['Existing policies', 'السياسات القائمة']], slots: function (v) { return [v.existing]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.handbook(v.chapters); return c.total ? t(c.total + ' chapters · ' + c.missing.length + ' with missing or partial policies', c.total + ' فصل · ' + c.missing.length + ' بسياسات ناقصة أو جزئية') : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], r = nonEmpty(v.chapters, 'chapter'), c = PH.calc.handbook(v.chapters);
+      o.push('# ' + t('Employee handbook outline', 'مخطط دليل الموظف'));
+      o.push(tableLines([['#', t('Chapter', 'الفصل'), t('Purpose', 'الغرض'), t('Policies', 'السياسات'), t('Exists?', 'موجودة؟'), t('Risk if missing', 'الخطر عند الغياب'), t('Effort', 'الجهد')]].concat(r.map(function (x, i) { return [String(i + 1), x.chapter, x.purpose, x.policies, x.exists ? opt(EXISTS, x.exists, l) : '', x.risk ? opt(RISK, x.risk, l) : '', x.effort ? opt(EFF, x.effort, l) : '']; }))));
+      if (c.missing.length) o.push('## ' + t('Missing policies, ranked by risk', 'السياسات الناقصة مرتبة حسب الخطر'), c.missing.map(function (x, i) { return (i + 1) + '. ' + x.chapter + ' — ' + (x.risk ? opt(RISK, x.risk, l) : '?') + ' / ' + (x.effort ? opt(EFF, x.effort, l) : '?'); }).join('\n\n'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.chapters, 'chapters', 'chapter', ['purpose', 'policies', 'exists', 'risk', 'effort'], t('Name the chapter.', 'اذكر الفصل.')), w = [];
+      (v.chapters || []).forEach(function (x, i) { if (!x.chapter) return; if (!x.exists) e.push({ key: 'chapters', row: i, col: 'exists', msg: t('Say whether the policy exists.', 'حدد هل السياسة موجودة.') }); if ((x.exists === 'no' || x.exists === 'part') && (!x.risk || !x.effort)) e.push({ key: 'chapters', row: i, col: x.risk ? 'effort' : 'risk', msg: t('Missing policies need a risk and an effort estimate.', 'السياسات الناقصة تحتاج تقدير خطر وجهد.') }); });
+      if (!e.length) { (v.chapters || []).forEach(function (x) { if (x.chapter && x.policies) { var n = PH.calc.countItems(x.policies); if ((n < 4 || n > 6) && w.length < 5) w.push(t('"' + x.chapter + '" lists ' + n + ' policies. Aim for 4 to 6.', '"' + x.chapter + '" فيه ' + n + ' سياسات والمستهدف من 4 إلى 6.')); } else if (x.chapter && w.length < 5) w.push(t('"' + x.chapter + '" has no policies listed.', '"' + x.chapter + '" بلا سياسات.')); }); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  CUR['08-3'].example = { chapters: CUR['08-3'].defaults.chapters.map(function (r, i) { return { chapter: r.chapter, purpose: ['Sets out the rules for this area', 'يحدد القواعد في هذا المجال'], policies: 'Policy 1; Policy 2; Policy 3; Policy 4', exists: i < 3 ? 'yes' : (i < 6 ? 'part' : 'no'), risk: ['high', 'medium', 'low'][i % 3], effort: ['s', 'm', 'l'][i % 3] }; }) };
+
+  // --- 10-1 Headcount report ---
+  PH.calc.headcount = function (rows, asOf, open) {
+    var list = nonEmpty(rows, 'dept').map(function (r) {
+      var s = num(r.start), j = num(r.joiners) || 0, lv = num(r.leavers) || 0, ti = num(r.tin) || 0, to = num(r.tout) || 0, b = num(r.budget), end = isFinite(s) ? s + j - lv + ti - to : null;
+      var variance = end != null && isFinite(b) ? end - b : null, pct = variance != null && b > 0 ? r2(variance / b * 100) : null;
+      return { dept: r.dept, start: isFinite(s) ? s : null, joiners: j, leavers: lv, tin: ti, tout: to, end: end, budget: isFinite(b) ? b : null, variance: variance, pct: pct, flag: pct != null && Math.abs(pct) > 10 };
+    });
+    var tot = { start: 0, joiners: 0, leavers: 0, end: 0, budget: 0 }; list.forEach(function (x) { tot.start += x.start || 0; tot.joiners += x.joiners; tot.leavers += x.leavers; tot.end += x.end || 0; tot.budget += x.budget || 0; });
+    var days = nonEmpty(open, 'role').map(function (r) { var a = dparse(r.opened), b = dparse(asOf); return { role: r.role, dept: r.dept || '', days: isFinite(a) && isFinite(b) && b >= a ? Math.round((b - a) / 864e5) : null }; });
+    return { list: list, tot: tot, open: days };
+  };
+  CUR['10-1'] = {
+    qualifier: function (v) { return v.month; }, hasCalc: true,
+    fields: [
+      F('month', 'Month', 'الشهر', { required: true, max: 40, example: ['March 2027', 'مارس 2027'] }), dateF('asOf', 'Report date (for days open)', 'تاريخ التقرير (لحساب الأيام المفتوحة)', true, '2027-03-31'),
+      F('depts', 'Headcount by department (no names)', 'العدد حسب الإدارة (دون أسماء)', { type: 'rows', required: true, minRows: 1, maxRows: 20, columns: [{ key: 'dept', label: ['Department', 'الإدارة'], type: 'text', max: 60 }, { key: 'start', label: ['Start of month', 'بداية الشهر'], type: 'number', min: 0, max: 100000 }, { key: 'joiners', label: ['Joiners', 'المنضمون'], type: 'number', min: 0, max: 100000 }, { key: 'leavers', label: ['Leavers', 'المغادرون'], type: 'number', min: 0, max: 100000 }, { key: 'tin', label: ['Transfers in', 'منقولون إليها'], type: 'number', min: 0, max: 100000 }, { key: 'tout', label: ['Transfers out', 'منقولون منها'], type: 'number', min: 0, max: 100000 }, { key: 'budget', label: ['Approved budget', 'العدد المعتمد'], type: 'number', min: 0, max: 100000 }] }),
+      F('open', 'Open roles', 'الوظائف الشاغرة', { type: 'rows', minRows: 1, maxRows: 20, columns: [{ key: 'role', label: ['Role', 'الوظيفة'], type: 'text', max: 80 }, { key: 'dept', label: ['Department', 'الإدارة'], type: 'text', max: 60 }, { key: 'opened', label: ['Opened on', 'فُتحت في'], type: 'date' }] }),
+      F('lastMonth', 'Total headcount at the end of last month', 'إجمالي العدد في نهاية الشهر السابق', { type: 'number', min: 0, max: 100000 }), F('lastYear', 'Total headcount, same month last year', 'إجمالي العدد في الشهر نفسه العام الماضي', { type: 'number', min: 0, max: 100000 }),
+      F('dq', 'Data quality notes', 'ملاحظات جودة البيانات', { type: 'textarea', max: 600 })
+    ],
+    example: { depts: [{ dept: ['Tendering', 'المناقصات'], start: '8', joiners: '1', leavers: '0', tin: '0', tout: '0', budget: '10' }, { dept: ['Sales', 'المبيعات'], start: '14', joiners: '0', leavers: '2', tin: '1', tout: '0', budget: '15' }, { dept: ['Finance', 'المالية'], start: '6', joiners: '0', leavers: '0', tin: '0', tout: '1', budget: '5' }], open: [{ role: ['Tendering Engineer', 'مهندس مناقصات'], dept: ['Tendering', 'المناقصات'], opened: '2027-02-01' }], lastMonth: '28', lastYear: '24' },
+    slotLabels: [['Month', 'الشهر']], slots: function (v) { return [v.month]; },
+    live: function (v, l) { var t = B(l), c = PH.calc.headcount(v.depts, v.asOf, v.open), f = c.list.filter(function (x) { return x.flag; }).length; return c.list.length ? t('End ' + c.tot.end + ' vs budget ' + c.tot.budget + (f ? ' · ' + f + ' department(s) over 10% off ⚠' : ' ✓'), 'النهاية ' + c.tot.end + ' مقابل المعتمد ' + c.tot.budget + (f ? ' · ' + f + ' إدارة تجاوزت 10٪ ⚠' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], c = PH.calc.headcount(v.depts, v.asOf, v.open), f = c.list.filter(function (x) { return x.flag; });
+      o.push('# ' + t('Headcount report', 'تقرير العدد') + ' — ' + plain(v.month));
+      var sm = [t('Headcount moved from ' + c.tot.start + ' to ' + c.tot.end + ' (' + c.tot.joiners + ' joiners, ' + c.tot.leavers + ' leavers).', 'تحرك العدد من ' + c.tot.start + ' إلى ' + c.tot.end + ' (' + c.tot.joiners + ' منضمون، ' + c.tot.leavers + ' مغادرون).'), t('Approved budget is ' + c.tot.budget + '; variance is ' + (c.tot.end - c.tot.budget) + '.', 'العدد المعتمد ' + c.tot.budget + ' والفرق ' + (c.tot.end - c.tot.budget) + '.')];
+      if (f.length) sm.push(t('More than 10% off budget: ' + f.map(function (x) { return x.dept + ' (' + x.pct + '%)'; }).join(', ') + '.', 'أكثر من 10٪ عن المعتمد: ' + f.map(function (x) { return x.dept + ' (' + x.pct + '٪)'; }).join('، ') + '.')); else sm.push(t('No department is more than 10% off its budget.', 'لا توجد إدارة تتجاوز 10٪ عن المعتمد.'));
+      var ln = num(v.lastMonth), ly = num(v.lastYear); if (isFinite(ln)) sm.push(t('Versus last month: ' + (c.tot.end - ln >= 0 ? '+' : '') + (c.tot.end - ln) + '.', 'مقارنة بالشهر السابق: ' + (c.tot.end - ln >= 0 ? '+' : '') + (c.tot.end - ln) + '.')); if (isFinite(ly)) sm.push(t('Versus same month last year: ' + (c.tot.end - ly >= 0 ? '+' : '') + (c.tot.end - ly) + '.', 'مقارنة بالشهر نفسه العام الماضي: ' + (c.tot.end - ly >= 0 ? '+' : '') + (c.tot.end - ly) + '.'));
+      o.push('## ' + t('Summary', 'الملخص'), bullets(sm.slice(0, 5).join('\n')));
+      o.push(tableLines([[t('Department', 'الإدارة'), t('Start', 'البداية'), t('Joiners', 'المنضمون'), t('Leavers', 'المغادرون'), t('Transfers (in/out)', 'النقل (داخل/خارج)'), t('End', 'النهاية'), t('Budget', 'المعتمد'), t('Variance', 'الفرق'), t('Flag', 'تنبيه')]].concat(c.list.map(function (x) { return [x.dept, x.start == null ? '' : x.start, x.joiners, x.leavers, x.tin + '/' + x.tout, x.end == null ? '' : x.end, x.budget == null ? '' : x.budget, x.variance == null ? '' : x.variance, x.flag ? t('Over 10%', 'أكثر من 10٪') : '']; }).concat([[t('Total', 'الإجمالي'), c.tot.start, c.tot.joiners, c.tot.leavers, '', c.tot.end, c.tot.budget, c.tot.end - c.tot.budget, '']]))));
+      if (c.open.length) o.push('## ' + t('Open roles', 'الوظائف الشاغرة'), tableLines([[t('Role', 'الوظيفة'), t('Department', 'الإدارة'), t('Days open', 'الأيام المفتوحة')]].concat(c.open.map(function (x) { return [x.role, x.dept, x.days == null ? '' : x.days]; }))));
+      o.push('## ' + t('Chart to build in Excel', 'مخطط يمكن بناؤه في إكسل'), t('Clustered columns: end headcount and approved budget for each department. Add a line for the variance.', 'أعمدة متجاورة: العدد في النهاية والعدد المعتمد لكل إدارة، مع خط للفرق.'));
+      o.push('## ' + t('Data quality notes', 'ملاحظات جودة البيانات'), v.dq ? plain(v.dq) : t('None recorded.', 'لا توجد.'));
+      return o.join('\n\n');
+    },
+    xlsx: function (v, l, meta) {
+      var t = B(l), c = PH.calc.headcount(v.depts, v.asOf, v.open), R = [];
+      R.push([{ v: t('Headcount report', 'تقرير العدد') + ' — ' + (v.month || ''), s: 'title' }]); R.push([{ v: t('Status: ', 'الحالة: ') + meta.status, s: 'note' }]); R.push([]);
+      R.push([t('Department', 'الإدارة'), t('Start', 'البداية'), t('Joiners', 'المنضمون'), t('Leavers', 'المغادرون'), t('Transfers in', 'نقل داخل'), t('Transfers out', 'نقل خارج'), t('End', 'النهاية'), t('Budget', 'المعتمد'), t('Variance', 'الفرق'), t('Variance %', 'الفرق ٪')].map(function (h) { return { v: h, s: 'head' }; }));
+      var f = R.length + 1;
+      c.list.forEach(function (x) { var n = R.length + 1; R.push([{ v: x.dept, s: 'cell' }, { v: x.start == null ? '' : x.start, s: 'cell' }, { v: x.joiners, s: 'cell' }, { v: x.leavers, s: 'cell' }, { v: x.tin, s: 'cell' }, { v: x.tout, s: 'cell' }, { f: 'B' + n + '+C' + n + '-D' + n + '+E' + n + '-F' + n, v: x.end == null ? '' : x.end, s: 'cell' }, { v: x.budget == null ? '' : x.budget, s: 'cell' }, { f: 'IF(H' + n + '="","",G' + n + '-H' + n + ')', v: x.variance == null ? '' : x.variance, s: 'cell' }, { f: 'IF(OR(H' + n + '="",H' + n + '=0),"",ROUND(I' + n + '/H' + n + '*100,1))', v: x.pct == null ? '' : x.pct, s: 'cell' }]); });
+      var la = R.length; R.push([]);
+      R.push([{ v: t('Total', 'الإجمالي'), s: 'bold' }].concat(['B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(function (col, i) { var val = [c.tot.start, c.tot.joiners, c.tot.leavers, '', '', c.tot.end, c.tot.budget, c.tot.end - c.tot.budget][i]; return { f: 'SUM(' + col + f + ':' + col + la + ')', v: val, s: 'bold' }; })));
+      R.push([]); R.push([{ v: t('Formulas: End = Start + Joiners − Leavers + Transfers in − Transfers out. Variance = End − Budget. Flag departments where |Variance %| > 10.', 'المعادلات: النهاية = البداية + المنضمون − المغادرون + النقل داخل − النقل خارج. الفرق = النهاية − المعتمد. نبّه عند |الفرق ٪| أكبر من 10.'), s: 'note' }]);
+      return [{ name: t('Headcount', 'العدد'), rows: R, widths: [24, 9, 9, 9, 11, 11, 9, 10, 10, 11] }];
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.depts, 'depts', 'dept', ['start', 'joiners', 'leavers', 'tin', 'tout', 'budget'], t('Name the department.', 'اذكر الإدارة.')).concat(rowErrs(v.open, 'open', 'role', ['dept', 'opened'], t('Name the role.', 'اذكر الوظيفة.'))), w = [], seen = {};
+      (v.depts || []).forEach(function (r, i) { if (!r.dept) return; var k = PH.norm(r.dept); if (seen[k]) w.push(t('"' + r.dept + '" appears twice. Check for duplicate rows.', '"' + r.dept + '" مكرر. تحقق من الصفوف المكررة.')); seen[k] = 1; if (r.start === '' || r.start == null) e.push({ key: 'depts', row: i, col: 'start', msg: t('Enter the start-of-month headcount.', 'أدخل العدد في بداية الشهر.') }); if (r.budget === '' || r.budget == null) w.push(t('"' + r.dept + '" has no approved budget, so no variance can be shown.', '"' + r.dept + '" بلا عدد معتمد فلا يمكن حساب الفرق.')); });
+      if (!e.length) { PH.calc.headcount(v.depts, v.asOf, v.open).list.forEach(function (x) { if (x.end != null && x.end < 0) e.push({ key: 'depts', msg: t('"' + x.dept + '" ends below zero. Check leavers and transfers.', '"' + x.dept + '" ينتهي بأقل من صفر. راجع المغادرين والنقل.') }); if (x.start != null && x.leavers + x.tout > x.start + x.joiners + x.tin) w.push(t('"' + x.dept + '" has more departures than people available.', '"' + x.dept + '" فيها مغادرون أكثر من المتاحين.')); }); (v.open || []).forEach(function (r) { if (r.role && dparse(r.opened) > dparse(v.asOf)) w.push(t('"' + r.role + '" opened after the report date.', '"' + r.role + '" فُتحت بعد تاريخ التقرير.')); }); var tr = 0, to = 0; (v.depts || []).forEach(function (r) { tr += num(r.tin) || 0; to += num(r.tout) || 0; }); if (tr !== to) w.push(t('Transfers in (' + tr + ') do not equal transfers out (' + to + '). Check the data.', 'النقل الداخل (' + tr + ') لا يساوي النقل الخارج (' + to + '). راجع البيانات.')); }
+      return { errors: e, warnings: w.slice(0, 6) };
+    }
+  };
+
+  // --- 10-4 People report template ---
+  var CSTAT = [{ v: 'ok', l: ['OK', 'سليم'] }, { v: 'due', l: ['Due soon', 'مستحق قريبًا'] }, { v: 'over', l: ['Overdue', 'متأخر'] }];
+  CUR['10-4'] = {
+    qualifier: function (v) { return v.month; }, hasCalc: true,
+    fields: [
+      F('month', 'Month', 'الشهر', { required: true, max: 40, example: ['March 2027', 'مارس 2027'] }),
+      F('kpis', 'Headline numbers', 'الأرقام الرئيسية', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [{ key: 'metric', label: ['Metric', 'المؤشر'], type: 'text', max: 60 }, { key: 'value', label: ['This month', 'هذا الشهر'], type: 'text', max: 30 }, { key: 'prev', label: ['Last month', 'الشهر السابق'], type: 'text', max: 30 }] }),
+      F('movement', 'Movement in the month', 'الحركة خلال الشهر', { type: 'textarea', max: 600 }),
+      F('risks', 'Risks and actions', 'المخاطر والإجراءات', { type: 'rows', minRows: 1, maxRows: 8, columns: [{ key: 'risk', label: ['Risk', 'الخطر'], type: 'text', max: 160 }, { key: 'action', label: ['Action', 'الإجراء'], type: 'text', max: 160 }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'text', max: 60 }] }),
+      F('pipeline', 'Hiring pipeline', 'مسار التوظيف', { type: 'textarea', max: 500 }),
+      F('compliance', 'Compliance checks', 'فحوص الامتثال', { type: 'rows', minRows: 1, maxRows: 8, columns: [{ key: 'check', label: ['Check', 'الفحص'], type: 'text', max: 80 }, { key: 'status', label: ['Status', 'الحالة'], type: 'select', options: CSTAT }, { key: 'count', label: ['Items affected', 'عدد البنود'], type: 'number', min: 0, max: 100000 }] }),
+      F('decisions', 'Decisions needed from management (3)', 'قرارات مطلوبة من الإدارة (3)', { type: 'rows', required: true, minRows: 1, maxRows: 3, columns: [{ key: 'decision', label: ['Decision', 'القرار'], type: 'text', max: 200 }, { key: 'by', label: ['Needed by', 'مطلوب قبل'], type: 'date' }] }),
+      F('dict', 'Data dictionary', 'قاموس البيانات', { type: 'rows', required: true, minRows: 1, maxRows: 15, columns: [{ key: 'metric', label: ['Metric', 'المؤشر'], type: 'text', max: 60 }, { key: 'formula', label: ['Formula', 'المعادلة'], type: 'text', max: 200 }, { key: 'source', label: ['Source system', 'النظام المصدر'], type: 'text', max: 80 }, { key: 'owner', label: ['Owner', 'المسؤول'], type: 'text', max: 60 }] })
+    ],
+    defaults: {
+      kpis: [{ metric: ['Headcount', 'العدد'] }, { metric: ['Attrition (annualised)', 'معدل الدوران (سنوي)'] }, { metric: ['Open roles', 'الوظائف الشاغرة'] }, { metric: ['Time to hire (days)', 'مدة التوظيف (أيام)'] }, { metric: ['Pulse score (1–5)', 'درجة الاستطلاع (1–5)'] }],
+      compliance: [{ check: ['Contracts signed', 'العقود الموقعة'] }, { check: ['Insurance registration', 'التسجيل التأميني'] }, { check: ['Probation reviews due', 'مراجعات التجربة المستحقة'] }, { check: ['Mandatory training', 'التدريب الإلزامي'] }],
+      dict: [{ metric: ['Headcount', 'العدد'], formula: ['Employees on payroll on the last day of the month', 'الموظفون على كشف الرواتب في آخر يوم من الشهر'], source: ['HR system', 'نظام الموارد البشرية'], owner: ['HR', 'الموارد البشرية'] }, { metric: ['Attrition (annualised)', 'معدل الدوران (سنوي)'], formula: ['Leavers in month ÷ average headcount × 12', 'المغادرون في الشهر ÷ متوسط العدد × 12'], source: ['HR system', 'نظام الموارد البشرية'], owner: ['HR', 'الموارد البشرية'] }, { metric: ['Time to hire (days)', 'مدة التوظيف (أيام)'], formula: ['Offer accepted date − role opened date, average', 'تاريخ قبول العرض − تاريخ فتح الوظيفة، المتوسط'], source: ['Recruitment tracker', 'متتبع التوظيف'], owner: ['HR', 'الموارد البشرية'] }, { metric: ['Pulse score (1–5)', 'درجة الاستطلاع (1–5)'], formula: ['Average of pulse answers, groups of 5 or more', 'متوسط إجابات الاستطلاع لمجموعات 5 فأكثر'], source: ['Pulse survey', 'استطلاع النبض'], owner: ['HR', 'الموارد البشرية'] }]
+    },
+    example: { kpis: [{ metric: ['Headcount', 'العدد'], value: '28', prev: '27' }, { metric: ['Attrition (annualised)', 'معدل الدوران (سنوي)'], value: '8%', prev: '7%' }, { metric: ['Open roles', 'الوظائف الشاغرة'], value: '2', prev: '3' }, { metric: ['Time to hire (days)', 'مدة التوظيف (أيام)'], value: '41', prev: '45' }, { metric: ['Pulse score (1–5)', 'درجة الاستطلاع (1–5)'], value: '3.7', prev: '3.8' }], movement: ['One joiner in Tendering, two leavers in Sales.', 'منضم واحد في المناقصات ومغادران في المبيعات.'], decisions: [{ decision: ['Approve a second Sales backfill', 'اعتماد بديل ثانٍ في المبيعات'], by: '2027-04-10' }], compliance: [{ check: ['Contracts signed', 'العقود الموقعة'], status: 'ok', count: '0' }, { check: ['Probation reviews due', 'مراجعات التجربة المستحقة'], status: 'due', count: '2' }] },
+    slotLabels: [], slots: function () { return []; },
+    live: function (v, l) { var t = B(l), n = PH.calc.words(reportText(v)); return n ? t(n + ' words (about ' + Math.ceil(n / 450) + ' of 2 pages)' + (n > 900 ? ' ⚠' : ' ✓'), n + ' كلمة (نحو ' + Math.ceil(n / 450) + ' من صفحتين)' + (n > 900 ? ' ⚠' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], k = nonEmpty(v.kpis, 'metric');
+      o.push('# ' + t('People report', 'تقرير الموارد البشرية') + ' — ' + plain(v.month));
+      o.push('## 1. ' + t('Headline numbers', 'الأرقام الرئيسية'), tableLines([[t('Metric', 'المؤشر'), t('This month', 'هذا الشهر'), t('Last month', 'الشهر السابق')]].concat(k.map(function (r) { return [r.metric, r.value, r.prev]; }))));
+      o.push('## 2. ' + t('Movement in the month', 'الحركة خلال الشهر'), v.movement ? plain(v.movement) : t('[Add movement]', '[أضف الحركة]'));
+      var r = nonEmpty(v.risks, 'risk'); o.push('## 3. ' + t('Risks and actions', 'المخاطر والإجراءات'), r.length ? tableLines([[t('Risk', 'الخطر'), t('Action', 'الإجراء'), t('Owner', 'المسؤول')]].concat(r.map(function (x) { return [x.risk, x.action, x.owner]; }))) : t('[Add risks]', '[أضف المخاطر]'));
+      o.push('## 4. ' + t('Hiring pipeline', 'مسار التوظيف'), v.pipeline ? plain(v.pipeline) : t('[Add pipeline]', '[أضف المسار]'));
+      var c = nonEmpty(v.compliance, 'check'); o.push('## 5. ' + t('Compliance checks', 'فحوص الامتثال'), c.length ? tableLines([[t('Check', 'الفحص'), t('Status', 'الحالة'), t('Items', 'البنود')]].concat(c.map(function (x) { return [x.check, x.status ? opt(CSTAT, x.status, l) : '', x.count]; }))) : t('[Add checks]', '[أضف الفحوص]'));
+      var d = nonEmpty(v.decisions, 'decision'); o.push('## 6. ' + t('Decisions needed', 'قرارات مطلوبة'), d.map(function (x, i) { return (i + 1) + '. ' + plain(x.decision) + (x.by ? ' (' + t('by ', 'قبل ') + D(x.by, l) + ')' : ''); }).join('\n\n'));
+      var dd = nonEmpty(v.dict, 'metric'); o.push('## ' + t('Data dictionary', 'قاموس البيانات'), tableLines([[t('Metric', 'المؤشر'), t('Formula', 'المعادلة'), t('Source', 'المصدر'), t('Owner', 'المسؤول')]].concat(dd.map(function (x) { return [x.metric, x.formula, x.source, x.owner]; }))));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.kpis, 'kpis', 'metric', ['value', 'prev'], t('Name the metric.', 'اذكر المؤشر.')).concat(rowErrs(v.risks, 'risks', 'risk', ['action', 'owner'], t('Describe the risk.', 'صِف الخطر.')), rowErrs(v.compliance, 'compliance', 'check', ['status', 'count'], t('Name the check.', 'اذكر الفحص.')), rowErrs(v.decisions, 'decisions', 'decision', ['by'], t('Describe the decision.', 'صِف القرار.')), rowErrs(v.dict, 'dict', 'metric', ['formula', 'source', 'owner'], t('Name the metric.', 'اذكر المؤشر.'))), w = [];
+      (v.risks || []).forEach(function (r, i) { if (r.risk && !r.owner) e.push({ key: 'risks', row: i, col: 'owner', msg: t('Every risk needs an owner.', 'كل خطر يحتاج مسؤولًا.') }); });
+      (v.dict || []).forEach(function (r, i) { if (r.metric && (!r.formula || !r.source || !r.owner)) e.push({ key: 'dict', row: i, col: !r.formula ? 'formula' : (!r.source ? 'source' : 'owner'), msg: t('Each metric needs a formula, a source system and an owner.', 'كل مؤشر يحتاج معادلة ونظامًا مصدرًا ومسؤولًا.') }); });
+      (v.kpis || []).forEach(function (r, i) { if (r.metric && !r.value) e.push({ key: 'kpis', row: i, col: 'value', msg: t('Enter this month\'s value.', 'أدخل قيمة هذا الشهر.') }); });
+      if (!e.length) { var inDict = {}; nonEmpty(v.dict, 'metric').forEach(function (x) { inDict[PH.norm(x.metric)] = 1; }); nonEmpty(v.kpis, 'metric').forEach(function (x) { if (!inDict[PH.norm(x.metric)]) w.push(t('"' + x.metric + '" is not in the data dictionary.', '"' + x.metric + '" غير موجود في قاموس البيانات.')); }); var d = nonEmpty(v.decisions, 'decision').length; if (d !== 3) w.push(t('You list ' + d + ' decision(s). The report asks for 3.', 'ذكرت ' + d + ' قرار والتقرير يطلب 3.')); var n = PH.calc.words(reportText(v)); if (n > 900) w.push(t('The report is about ' + n + ' words and may not fit on 2 pages.', 'التقرير نحو ' + n + ' كلمة وقد لا يتسع في صفحتين.')); w = w.concat(privWarn(t, [v.movement, v.pipeline])); if (v.movement && /\b(Mr|Mrs|Ms)\b\.?/i.test(v.movement)) w.push(t('Use numbers and roles, not people\'s names.', 'استخدم أرقامًا وأدوارًا لا أسماء أشخاص.')); }
+      return { errors: e, warnings: w.slice(0, 6) };
+    }
+  };
+  function reportText(v) { var p = [v.movement, v.pipeline]; ['kpis', 'risks', 'compliance', 'decisions'].forEach(function (k) { (v[k] || []).forEach(function (r) { Object.keys(r).forEach(function (x) { p.push(r[x]); }); }); }); return p.join(' '); }
+
   // ---------- Generic tools (placeholder-driven forms) ----------
   function mkField(rawEn, rawAr, key) {
     var le = splitLabel(rawEn, false), la = splitLabel(rawAr || rawEn, true);
