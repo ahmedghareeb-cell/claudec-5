@@ -139,6 +139,23 @@ ok(!/[\\/:*?"<>|\s]/.test(P.fileName({ title: ['a/b:c', ''], curated: null }, { 
   const x01 = await unzip(P.buildXlsx(P.getTool('04-2').curated.xlsx(d42.v, 'en', { status: 'Draft' }), 'en'));
   ok(/\$B\$3\+D/.test(x01['xl/worksheets/sheet1.xml']), 'checklist due date is a formula');
 }
+
+// Interview preparation (03)
+{
+  eq(P.calc.agenda('60').map(a => a.from + '-' + a.to).join(' '), '0-5 5-35 35-50 50-55 55-60', 'agenda for 60 minutes matches the approved template');
+  eq(P.calc.agenda('20'), null, 'agenda needs 25+ minutes');
+  const rounds = [{ name: 'HR', who: 'HR', criteria: 'Ownership, Technical reading' }, { name: 'Tech', who: 'Lead', criteria: 'technical reading' }, { name: 'Panel', who: 'HR', criteria: 'Ownership' }];
+  const cov = P.calc.coverage([{ criterion: 'Ownership' }, { criterion: 'Technical reading' }, { criterion: 'Negotiation' }], rounds);
+  eq(cov.map(c => [c.rounds, c.interviewers, c.ok]), [[2, 1, false], [2, 2, true], [0, 0, false]], 'criteria coverage needs two different interviewers');
+  ok(P.calc.sensitive('Are you married?') && P.calc.sensitive('هل أنت متزوج؟') && !P.calc.sensitive('Tell me about a tender'), 'sensitive-topic check');
+  const cr = P.calc.candRank([{ ref: 'A', total: '4.1', salary: '30000' }, { ref: 'B', total: '4.1', salary: '40000' }, { ref: 'C', total: '3.0' }], '25000', '35000');
+  eq([cr.list.map(x => x.rank), cr.list.map(x => x.outside), cr.ties], [[1, 1, 3], [false, true, null], true], 'candidate ranking, ties and band check');
+  const d34 = P.newDraft(); d34.v = { role: 'R', bandMin: '40000', bandMax: '30000', chosen: 'Z', cands: [{ ref: 'A', total: '4' }] };
+  const e34 = P.validate(P.getTool('03-4'), d34, 'en').errors;
+  ok(e34.some(e => e.key === 'bandMax') && e34.some(e => e.key === 'chosen'), 'band order and unknown chosen code rejected');
+  const d32 = P.newDraft(); d32.v = { role: 'R', qs: [{ criterion: 'X', behav: 'Are you married?' }] };
+  ok(P.validate(P.getTool('03-2'), d32, 'en').warnings.some(w => /marital/.test(w)), 'sensitive question flagged');
+}
 // No AI service anywhere in shipped code
 const shipped = ['app', 'tools', 'search', 'export', 'supabase'].map(f => fs.readFileSync(path.join(root, f + '.js'), 'utf8')).join('\n');
 ok(!/api\.anthropic|api\.openai|openai\.com|generativelanguage|x-api-key|ANTHROPIC_API|embedding/i.test(shipped), 'no AI endpoint or key in shipped code');

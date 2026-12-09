@@ -894,6 +894,152 @@
     validate: function (v, l) { var t = B(l), n = nonEmpty(v.glossary, 'term').length, w = []; if (n && n < 25) w.push(t('The glossary has ' + n + ' terms. The guide aims for 25.', 'يحتوي المسرد على ' + n + ' مصطلحًا والدليل يستهدف 25.')); return { errors: rowErrs(v.glossary, 'glossary', 'term', ['meaning'], t('Enter the term for this row.', 'أدخل المصطلح في هذا الصف.')), warnings: w }; }
   };
 
+  // ---------- Interview preparation (03): guide, question set, decision record ----------
+  PH.calc.agenda = function (minutes) {
+    var m = num(minutes); if (!(m >= 25)) return null;
+    var rem = m - 15, comp = Math.round(rem * 2 / 3 / 5) * 5, scen = rem - comp, t = 0, out = [];
+    [['welcome', 5], ['competency', comp], ['scenario', scen], ['questions', 5], ['close', 5]].forEach(function (s) { if (s[1] > 0) { out.push({ k: s[0], from: t, to: t + s[1] }); t += s[1]; } });
+    return out;
+  };
+  var AG = { welcome: ['Welcome and process', 'الترحيب وشرح الإجراءات'], competency: ['Competency questions', 'أسئلة الكفاءات'], scenario: ['Role scenario', 'سيناريو الوظيفة'], questions: ['Candidate questions', 'أسئلة المرشح'], close: ['Close: next steps and date', 'الختام: الخطوات التالية والموعد'] };
+  function mm(n) { return (n < 10 ? '0' : '') + n; }
+  PH.calc.coverage = function (criteria, rounds) {
+    var cs = nonEmpty(criteria, 'criterion'), rs = (rounds || []).filter(function (r) { return r.name; });
+    return cs.map(function (c) {
+      var cn = PH.norm(c.criterion), who = {}, n = 0;
+      rs.forEach(function (r) {
+        var toks = String(r.criteria || '').split(/[,،;\n]/).map(PH.norm).filter(Boolean);
+        if (toks.some(function (x) { return x === cn || (cn.length >= 4 && x.length >= 4 && (x.indexOf(cn) !== -1 || cn.indexOf(x) !== -1)); })) { n++; who[PH.norm(r.who || ('round ' + n))] = true; }
+      });
+      var k = Object.keys(who).length; return { name: c.criterion, rounds: n, interviewers: k, ok: n >= 2 && k >= 2 };
+    });
+  };
+  var SENSITIVE = ['married', 'marital', 'children', 'pregnan', 'religio', 'church', 'mosque', 'how old', ' age ', 'gender', 'boyfriend', 'girlfriend', 'nationality', 'متزوج', 'متزوجة', 'زواج', 'أطفال', 'اطفال', 'حامل', 'الدين', 'ديانة', 'كم عمرك', 'العمر', 'الجنس'];
+  PH.calc.sensitive = function (text) { var s = ' ' + String(text || '').toLowerCase() + ' '; return SENSITIVE.some(function (w) { return s.indexOf(w) !== -1; }); };
+
+  CUR['03-1'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('jd', 'Job description or key duties (paste)', 'الوصف الوظيفي أو المهام الرئيسية (الصق)', { type: 'textarea', required: true, max: 3000, example: ['Prepare technical and commercial offers; track bids in the CRM.', 'إعداد العروض الفنية والتجارية ومتابعة العطاءات في النظام.'] }),
+      F('criteria', 'Criteria to assess (aim for 4 to 6)', 'المعايير المراد تقييمها (المستهدف من 4 إلى 6)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [{ key: 'criterion', label: ['Criterion', 'المعيار'], type: 'text', max: 80 }] }),
+      F('rounds', 'Rounds', 'الجولات', { type: 'rows', required: true, minRows: 1, maxRows: 5, columns: [
+        { key: 'name', label: ['Round', 'الجولة'], type: 'text', max: 60 }, { key: 'goal', label: ['Goal', 'الهدف'], type: 'text', max: 140 }, { key: 'who', label: ['Interviewer(s) (roles)', 'المحاورون (الأدوار)'], type: 'text', max: 100 },
+        { key: 'minutes', label: ['Minutes (25–180)', 'الدقائق (25–180)'], type: 'number', min: 25, max: 180 }, { key: 'criteria', label: ['Criteria assessed (separate with commas)', 'المعايير المقيَّمة (افصل بفواصل)'], type: 'text', max: 200 }, { key: 'noask', label: ['Must not ask', 'ممنوع السؤال عن'], type: 'text', max: 200 }] }),
+      F('opening', 'Opening script', 'نص الافتتاح', { type: 'textarea', max: 800 }), F('closing', 'Closing script (what happens next and when)', 'نص الختام (ماذا يحدث بعد ذلك ومتى)', { type: 'textarea', max: 800 })
+    ],
+    defaults: { rounds: [{ name: ['HR screen', 'فرز الموارد البشرية'], who: ['HR', 'الموارد البشرية'], minutes: '30', noask: ['Age, marital status, religion, plans for children', 'السن والحالة الاجتماعية والدين وخطط الإنجاب'] }, { name: ['Technical', 'الفني'], who: ['Technical lead', 'القائد الفني'], minutes: '60' }, { name: ['Manager and panel', 'المدير واللجنة'], who: ['Hiring manager', 'المدير المباشر'], minutes: '45' }] },
+    example: { criteria: [{ criterion: ['Technical reading', 'قراءة المستندات الفنية'] }, { criterion: ['Client communication', 'التواصل مع العميل'] }, { criterion: ['Ownership', 'تحمّل المسؤولية'] }, { criterion: ['Attention to detail', 'الدقة'] }],
+      rounds: [{ name: ['HR screen', 'فرز الموارد البشرية'], goal: ['Motivation and basics', 'الدافع والأساسيات'], who: ['HR', 'الموارد البشرية'], minutes: '30', criteria: ['Client communication, Ownership', 'التواصل مع العميل، تحمّل المسؤولية'], noask: ['Age, marital status, religion, plans for children', 'السن والحالة الاجتماعية والدين وخطط الإنجاب'] },
+        { name: ['Technical', 'الفني'], goal: ['Technical depth', 'العمق الفني'], who: ['Technical lead', 'القائد الفني'], minutes: '60', criteria: ['Technical reading, Attention to detail', 'قراءة المستندات الفنية، الدقة'], noask: ['Age, marital status, religion, plans for children', 'السن والحالة الاجتماعية والدين وخطط الإنجاب'] },
+        { name: ['Manager and panel', 'المدير واللجنة'], goal: ['Fit and final check', 'الملاءمة والتحقق النهائي'], who: ['Hiring manager', 'المدير المباشر'], minutes: '45', criteria: ['Technical reading, Client communication, Ownership, Attention to detail', 'قراءة المستندات الفنية، التواصل مع العميل، تحمّل المسؤولية، الدقة'], noask: ['Age, marital status, religion, plans for children', 'السن والحالة الاجتماعية والدين وخطط الإنجاب'] }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Job description', 'الوصف الوظيفي'], ['Number of rounds', 'عدد الجولات']],
+    slots: function (v) { return [v.role, v.jd, nonEmpty(v.rounds, 'name').length || '']; },
+    live: function (v, l) { var t = B(l), c = PH.calc.coverage(v.criteria, v.rounds); if (!c.length) return ''; var bad = c.filter(function (x) { return !x.ok; }).length; return bad ? t(bad + ' criterion(s) not yet covered by two different interviewers', bad + ' معيار لم يغطّه محاوران مختلفان بعد') : t('Every criterion is covered by at least two interviewers ✓', 'كل معيار يغطّيه محاوران على الأقل ✓'); },
+    doc: function (v, l) {
+      var t = B(l), o = [], rounds = (v.rounds || []).filter(function (r) { return r.name; }), cov = PH.calc.coverage(v.criteria, v.rounds);
+      o.push('# ' + t('Interview guide', 'دليل المقابلة') + ' — ' + plain(v.role));
+      if (v.opening) o.push('## ' + t('Opening script', 'نص الافتتاح'), plain(v.opening));
+      rounds.forEach(function (r, i) {
+        o.push('## ' + t('Round ', 'الجولة ') + (i + 1) + ': ' + plain(r.name));
+        o.push(tableLines([[t('Item', 'البند'), t('Detail', 'التفاصيل')], [t('Goal', 'الهدف'), r.goal || ''], [t('Attendees', 'الحضور'), r.who || ''], [t('Duration', 'المدة'), r.minutes ? r.minutes + t(' minutes', ' دقيقة') : ''], [t('Criteria assessed', 'المعايير المقيَّمة'), r.criteria || '']].filter(function (x, ix) { return ix === 0 || x[1]; })));
+        var ag = PH.calc.agenda(r.minutes);
+        if (ag) { var tb = [[t('Minutes', 'الدقائق'), t('Running order', 'ترتيب الجلسة')]]; ag.forEach(function (a) { tb.push([mm(a.from) + '–' + mm(a.to), T2(AG[a.k], l) + (a.k === 'competency' && r.criteria ? ' (' + r.criteria + ')' : '')]); }); o.push(tableLines(tb)); }
+        if (r.noask) o.push(t('Do not ask: ', 'ممنوع السؤال عن: ') + plain(r.noask));
+      });
+      if (v.closing) o.push('## ' + t('Closing script', 'نص الختام'), plain(v.closing));
+      if (cov.length) { var ct = [[t('Criterion', 'المعيار'), t('Rounds', 'الجولات'), t('Different interviewers', 'محاورون مختلفون'), t('Covered twice?', 'مغطّى مرتين؟')]]; cov.forEach(function (c) { ct.push([c.name, String(c.rounds), String(c.interviewers), c.ok ? t('Yes', 'نعم') : t('No', 'لا')]); }); o.push('## ' + t('Criteria coverage', 'تغطية المعايير'), tableLines(ct)); }
+      o.push(t('Use the same questions and scoring for every candidate. People make the hiring decision.', 'استخدم الأسئلة والتقييم نفسه لكل مرشح. وقرار التعيين يتخذه أشخاص.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.rounds, 'rounds', 'name', ['goal', 'who', 'minutes', 'criteria', 'noask'], t('Name the round.', 'اذكر الجولة.')).concat(numRange(v.rounds, 'rounds', 'minutes', 25, 180, t('Enter minutes from 25 to 180.', 'أدخل دقائق من 25 إلى 180.'))), w = [];
+      var n = nonEmpty(v.criteria, 'criterion').length; if (!e.length) { PH.calc.coverage(v.criteria, v.rounds).forEach(function (c) { if (!c.ok) w.push(t('"' + c.name + '" is covered in ' + c.rounds + ' round(s) by ' + c.interviewers + ' interviewer(s). Aim for two rounds with different interviewers.', '"' + c.name + '" مغطّى في ' + c.rounds + ' جولة بواسطة ' + c.interviewers + ' محاور. المستهدف جولتان بمحاورين مختلفين.')); }); if (n && (n < 4 || n > 6)) w.push(t('You have ' + n + ' criteria. Aim for 4 to 6.', 'لديك ' + n + ' معايير والمستهدف من 4 إلى 6.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+
+  CUR['03-2'] = {
+    qualifier: function (v) { return v.role; },
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Tendering Engineer', 'مهندس مناقصات'] }),
+      F('qs', 'Questions by criterion (aim for 4 to 5 criteria)', 'الأسئلة حسب المعيار (المستهدف من 4 إلى 5 معايير)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [
+        { key: 'criterion', label: ['Criterion', 'المعيار'], type: 'text', max: 80 }, { key: 'behav', label: ['Behavioural question', 'سؤال سلوكي'], type: 'text', max: 300 }, { key: 'scen', label: ['Scenario question', 'سؤال موقفي'], type: 'text', max: 300 },
+        { key: 'probe', label: ['Follow-up probe', 'سؤال متابعة'], type: 'text', max: 200 }, { key: 'strong', label: ['Strong answer looks like', 'الإجابة القوية تبدو كـ'], type: 'text', max: 200 }, { key: 'warn', label: ['Warning signs', 'علامات تحذير'], type: 'text', max: 200 }] })
+    ],
+    example: { qs: [{ criterion: ['Attention to detail under deadline', 'الدقة تحت ضغط الموعد'], behav: ['Tell me about a time you found an error in an offer just before it was due.', 'حدّثني عن مرة اكتشفت فيها خطأً في عرض قبل موعد تسليمه بقليل.'], scen: ['An RFQ arrives with a 48-hour deadline and missing technical data. What do you do first?', 'وصلك طلب عرض أسعار بمهلة 48 ساعة وبيانات فنية ناقصة. ما أول ما تفعله؟'], probe: ['What exactly did you do? What was the result?', 'ماذا فعلت تحديدًا؟ وما النتيجة؟'], strong: ['Asks for the missing data early and records assumptions', 'يطلب البيانات الناقصة مبكرًا ويوثّق الافتراضات'], warn: ['Guesses without telling anyone', 'يخمّن دون إبلاغ أحد'] }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Criteria', 'المعايير']],
+    slots: function (v) { return [v.role, nonEmpty(v.qs, 'criterion').map(function (r) { return r.criterion; }).join(', ')]; },
+    live: function (v, l) { var t = B(l), n = nonEmpty(v.qs, 'criterion').length; return n ? t(n + ' criterion(s) with questions' + (n < 4 || n > 5 ? ' (aim for 4 to 5)' : ' ✓'), n + ' معيار بأسئلته' + (n < 4 || n > 5 ? ' (المستهدف من 4 إلى 5)' : ' ✓')) : ''; },
+    doc: function (v, l) {
+      var t = B(l), o = [], n = 0;
+      o.push('# ' + t('Interview question set', 'مجموعة أسئلة المقابلة') + ' — ' + plain(v.role));
+      nonEmpty(v.qs, 'criterion').forEach(function (r) {
+        n++; o.push('## ' + n + '. ' + plain(r.criterion));
+        o.push(bullets([r.behav ? t('Behavioural: ', 'سلوكي: ') + r.behav : '', r.scen ? t('Scenario: ', 'موقفي: ') + r.scen : '', r.probe ? t('Probe: ', 'متابعة: ') + r.probe : '', r.strong ? t('Strong answer looks like: ', 'الإجابة القوية: ') + r.strong : '', r.warn ? t('Warning signs: ', 'علامات تحذير: ') + r.warn : ''].filter(Boolean).join('\n')) || t('[Add questions for this criterion]', '[أضف أسئلة لهذا المعيار]'));
+      });
+      o.push(t('Ask every candidate the same questions and record evidence, not impressions.', 'اطرح الأسئلة نفسها على كل مرشح وسجّل الأدلة لا الانطباعات.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.qs, 'qs', 'criterion', ['behav', 'scen', 'probe', 'strong', 'warn'], t('Name the criterion for this row.', 'اذكر المعيار في هذا الصف.')), w = [], n = nonEmpty(v.qs, 'criterion').length;
+      (v.qs || []).forEach(function (r) { if (r.criterion && PH.calc.sensitive([r.behav, r.scen, r.probe].join(' '))) w.push(t('"' + r.criterion + '": a question may touch age, marital status, religion, gender or family plans. Do not ask about these.', '"' + r.criterion + '": قد يمس أحد الأسئلة السن أو الحالة الاجتماعية أو الدين أو النوع أو الخطط العائلية. لا تسأل عنها.')); if (r.criterion && (!r.strong || !r.warn)) { if (!w.some(function (x) { return /Strong|القوية/.test(x); })) w.push(t('Add "strong answer" and "warning signs" for each criterion so scoring is consistent.', 'أضف "الإجابة القوية" و"علامات التحذير" لكل معيار لتكون التقييمات متسقة.')); } });
+      if (!e.length && n && (n < 4 || n > 5)) w.push(t('You have ' + n + ' criteria. Aim for 4 to 5.', 'لديك ' + n + ' معايير والمستهدف من 4 إلى 5.'));
+      return { errors: e, warnings: w };
+    }
+  };
+
+  var REFS = [{ v: 'done', l: ['Done', 'تمت'] }, { v: 'pending', l: ['Pending', 'قيد الإنجاز'] }];
+  CUR['03-4'] = {
+    qualifier: function (v) { return v.role; }, hasCalc: true,
+    fields: [
+      F('role', 'Role', 'الوظيفة', { required: true, max: 80, shared: true, example: ['Sales Engineer', 'مهندس مبيعات'] }),
+      F('bandMin', 'Salary band minimum (EGP/month)', 'الحد الأدنى لشريحة الراتب (جنيه/شهر)', { type: 'number', required: true, min: 0, max: 1e7, example: ['25000', '25000'] }),
+      F('bandMax', 'Salary band maximum (EGP/month)', 'الحد الأقصى لشريحة الراتب (جنيه/شهر)', { type: 'number', required: true, min: 0, max: 1e7, example: ['35000', '35000'] }),
+      F('cands', 'Finalists (use codes, not names)', 'المرشحون النهائيون (استخدم رموزًا لا أسماء)', { type: 'rows', required: true, minRows: 1, maxRows: 8, columns: [
+        { key: 'ref', label: ['Candidate code', 'رمز المرشح'], type: 'text', max: 30 }, { key: 'total', label: ['Weighted total from scorecard (0–5)', 'المجموع الموزون من البطاقة (0–5)'], type: 'number', min: 0, max: 5 }, { key: 'strengths', label: ['Strengths with evidence', 'نقاط القوة مع الدليل'], type: 'text', max: 300 },
+        { key: 'concerns', label: ['Concerns', 'التحفظات'], type: 'text', max: 300 }, { key: 'risk', label: ['Risk in first 90 days', 'خطر أول 90 يومًا'], type: 'text', max: 200 }, { key: 'salary', label: ['Expected salary (EGP/month)', 'الراتب المتوقع (جنيه/شهر)'], type: 'number', min: 0, max: 1e7 }] }),
+      F('disagree', 'Where interviewers disagreed, and how it was resolved', 'أين اختلف المحاورون وكيف حُسم الخلاف', { type: 'textarea', max: 800 }),
+      F('chosen', 'Chosen candidate code (decided by the hiring manager and HR)', 'رمز المرشح المختار (يقرره المدير المباشر والموارد البشرية)', { max: 30 }),
+      F('why', 'Why (linked to the criteria)', 'الأسباب (مرتبطة بالمعايير)', { type: 'textarea', max: 800 }), F('whyNot', 'Why the others were not selected', 'لماذا لم يُختَر الآخرون', { type: 'textarea', max: 800 }),
+      F('refs', 'Reference checks', 'فحص المراجع', { type: 'select', options: REFS }), F('offer', 'Proposed offer terms', 'شروط العرض المقترحة', { type: 'textarea', max: 500 }),
+      dateF('startDate', 'Proposed start date', 'تاريخ البدء المقترح', false, '2027-03-01')
+    ],
+    example: { cands: [{ ref: 'C-014', total: '4.1', strengths: ['Explained a spec deviation clearly', 'شرح استثناءً في المواصفات بوضوح'], concerns: ['Limited tender experience', 'خبرة محدودة في المناقصات'], risk: ['Needs system training', 'يحتاج تدريبًا على الأنظمة'], salary: '30000' }, { ref: 'C-021', total: '3.6', strengths: ['Strong client rapport', 'علاقة قوية مع العملاء'], concerns: ['Salary above band', 'الراتب فوق الشريحة'], risk: ['Notice period of 3 months', 'فترة إخطار 3 أشهر'], salary: '38000' }] },
+    slotLabels: [['Role', 'الوظيفة'], ['Number of finalists', 'عدد المرشحين'], ['Scores and evidence', 'الدرجات والأدلة'], ['Salary band', 'شريحة الراتب']],
+    slots: function (v) {
+      var c = nonEmpty(v.cands, 'ref'), lines = c.map(function (r) { return '- ' + r.ref + ': total ' + (r.total || '?') + (r.strengths ? '; strengths: ' + r.strengths : '') + (r.concerns ? '; concerns: ' + r.concerns : ''); }).join('\n');
+      return [v.role, c.length || '', lines, v.bandMin && v.bandMax ? v.bandMin + '–' + v.bandMax + ' EGP/month' : ''];
+    },
+    live: function (v, l) { var t = B(l), r = PH.calc.candRank(v.cands, v.bandMin, v.bandMax); if (!r.list.length) return ''; var out = r.list.filter(function (x) { return x.outside; }).length; return t(r.list.length + ' finalist(s)' + (out ? ' · ' + out + ' outside the salary band' : ' · all within band'), r.list.length + ' مرشح' + (out ? ' · ' + out + ' خارج شريحة الراتب' : ' · الكل ضمن الشريحة')); },
+    doc: function (v, l) {
+      var t = B(l), o = [], r = PH.calc.candRank(v.cands, v.bandMin, v.bandMax);
+      o.push('# ' + t('Hiring decision record', 'محضر قرار التعيين') + ' — ' + plain(v.role));
+      var tb = [[t('Rank', 'الترتيب'), t('Candidate', 'المرشح'), t('Total (0–5)', 'المجموع (0–5)'), t('Strengths', 'القوة'), t('Concerns', 'التحفظات'), t('90-day risk', 'خطر 90 يومًا'), t('Salary (EGP)', 'الراتب (جنيه)'), t('Band', 'الشريحة')]];
+      r.list.forEach(function (x) { var c = x.row; tb.push([x.rank == null ? '' : String(x.rank), c.ref, c.total, c.strengths, c.concerns, c.risk, c.salary, x.outside == null ? '' : (x.outside ? t('Outside', 'خارج') : t('Within', 'ضمن'))]); });
+      if (tb.length > 1) o.push('## ' + t('Finalists', 'المرشحون النهائيون'), tableLines(tb));
+      if (r.ties) o.push(t('Some totals are tied. Use the evidence, not the order, to decide.', 'بعض المجاميع متساوية. اعتمد على الأدلة لا على الترتيب.'));
+      o.push('## ' + t('Decision', 'القرار'), bullets([t('Chosen: ', 'المختار: ') + (v.chosen || t('[Not yet chosen]', '[لم يُختَر بعد]')), v.why ? t('Why: ', 'الأسباب: ') + plain(v.why) : '', v.whyNot ? t('Why not the others: ', 'سبب عدم اختيار الآخرين: ') + plain(v.whyNot) : '', v.disagree ? t('Disagreements and resolution: ', 'الخلافات وحلها: ') + plain(v.disagree) : '', t('References: ', 'المراجع: ') + (v.refs ? opt(REFS, v.refs, l) : t('not recorded', 'غير مسجلة')), v.offer ? t('Offer: ', 'العرض: ') + plain(v.offer) : '', v.startDate ? t('Proposed start: ', 'البدء المقترح: ') + D(v.startDate, l) : '', t('Salary band: ', 'شريحة الراتب: ') + (v.bandMin || '?') + '–' + (v.bandMax || '?') + ' EGP'].filter(Boolean).join('\n')));
+      o.push(tableLines([[t('Sign-off', 'التوقيع'), t('Name', 'الاسم'), t('Date', 'التاريخ')], [t('HR', 'الموارد البشرية'), '', ''], [t('Hiring manager', 'المدير المباشر'), '', '']]));
+      o.push(t('Age, gender, marital status and religion played no part in this record. The final decision stays with the hiring manager and HR.', 'لم يكن للسن أو النوع أو الحالة الاجتماعية أو الدين أي دور في هذا المحضر. والقرار النهائي للمدير المباشر والموارد البشرية.'));
+      return o.join('\n\n');
+    },
+    validate: function (v, l) {
+      var t = B(l), e = rowErrs(v.cands, 'cands', 'ref', ['total', 'strengths', 'concerns', 'risk', 'salary'], t('Enter a candidate code.', 'أدخل رمز المرشح.')).concat(numRange(v.cands, 'cands', 'total', 0, 5, t('Enter a total from 0 to 5.', 'أدخل مجموعًا من 0 إلى 5.'))), w = [];
+      var a = num(v.bandMin), b = num(v.bandMax); if (isFinite(a) && isFinite(b) && a > b) e.push({ key: 'bandMax', msg: t('The maximum must not be below the minimum.', 'يجب ألا يقل الحد الأقصى عن الأدنى.') });
+      if (v.chosen && !nonEmpty(v.cands, 'ref').some(function (c) { return PH.norm(c.ref) === PH.norm(v.chosen); })) e.push({ key: 'chosen', msg: t('This code is not in the finalists list.', 'هذا الرمز غير موجود في قائمة المرشحين.') });
+      if (!e.length) { var r = PH.calc.candRank(v.cands, v.bandMin, v.bandMax); r.list.forEach(function (x) { if (x.outside) w.push(t(x.row.ref + ' expects a salary outside the band.', x.row.ref + ' يتوقع راتبًا خارج الشريحة.')); }); if (v.chosen && v.refs !== 'done') w.push(t('Reference checks are not marked done.', 'فحص المراجع غير مكتمل.')); }
+      return { errors: e, warnings: w };
+    }
+  };
+  PH.calc.candRank = function (rows, bmin, bmax) {
+    var a = num(bmin), b = num(bmax), list = [], tot = [];
+    nonEmpty(rows, 'ref').forEach(function (r) { var tt = num(r.total), s = num(r.salary); list.push({ row: r, total: isFinite(tt) ? tt : null, outside: isFinite(s) && isFinite(a) && isFinite(b) ? (s < a || s > b) : null }); if (isFinite(tt)) tot.push(tt); });
+    list.forEach(function (x) { x.rank = x.total == null ? null : 1 + list.filter(function (y) { return y.total != null && y.total > x.total; }).length; });
+    list.sort(function (p, q) { return (p.rank == null ? 99 : p.rank) - (q.rank == null ? 99 : q.rank); });
+    return { list: list, ties: tot.length !== new Set(tot).size };
+  };
+
   // ---------- Generic tools (placeholder-driven forms) ----------
   function mkField(rawEn, rawAr, key) {
     var le = splitLabel(rawEn, false), la = splitLabel(rawAr || rawEn, true);

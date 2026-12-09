@@ -12,10 +12,10 @@ Curated = hand-built form with validation and calculations. Derived = form field
 | 02-2 | Key responsibilities | curated | 4 | 2 | 2 | DOCX, PDF (print) |
 | 02-3 | Required skills | curated | 3 | 2 | 1 | DOCX, PDF (print), XLSX |
 | 02-4 | Success criteria | curated | 5 | 2 | 1 | DOCX, PDF (print), XLSX |
-| 03-1 | Interview guides | derived from approved prompt/template | 4 | 3 | 3 | DOCX, PDF (print) |
-| 03-2 | Sample questions | derived from approved prompt/template | 3 | 2 | 2 | DOCX, PDF (print) |
+| 03-1 | Interview guides | curated | 6 | 4 | 3 | DOCX, PDF (print) |
+| 03-2 | Sample questions | curated | 2 | 2 | 2 | DOCX, PDF (print) |
 | 03-3 | Evaluation scorecards | curated | 7 | 2 | 3 | DOCX, PDF (print), XLSX |
-| 03-4 | Hiring decision framework | derived from approved prompt/template | 5 | 4 | 4 | DOCX, PDF (print) |
+| 03-4 | Hiring decision framework | curated | 11 | 4 | 4 | DOCX, PDF (print) |
 | 04-1 | 30-60-90 day plan | curated | 10 | 5 | 4 | DOCX, PDF (print) |
 | 04-2 | Onboarding checklist | curated | 6 | 4 | 3 | DOCX, PDF (print), XLSX |
 | 04-3 | Key stakeholders | curated | 3 | 2 | 1 | DOCX, PDF (print), XLSX |
