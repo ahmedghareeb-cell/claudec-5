@@ -28,3 +28,7 @@ The app is connected to the PowBan Supabase project. Copy `.env.example` to `.en
 | `scripts/smoke-test.mjs` | Serves the app and checks assets, routes and all module data |
 
 Routes are hash-based (`#home`, `#start-here`, `#module-01` ... `#module-10`, and `#module-06/2` to open tool 2 of a module directly), so any static host works.
+
+## Workflow, exports and handover
+
+Each tool has six steps (Understand, Prepare, Fill, Preview, Review, Export) and exports DOCX, XLSX or print-to-PDF without any AI service. See [docs/HANDOVER.md](docs/HANDOVER.md) for what is built, what is not proven, and maintenance notes, and [docs/content-inventory.md](docs/content-inventory.md) for the tool and export map.

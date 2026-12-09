@@ -46,7 +46,7 @@ await new Promise((resolve, reject) => {
 const get = async (p) => { const r = await fetch(`http://localhost:${port}${p}`); return { status: r.status, type: r.headers.get('content-type') || '', body: await r.text() }; };
 const expectations = [
   ['/', 200, 'text/html'], ['/index.html', 200, 'text/html'], ['/styles.css', 200, 'text/css'],
-  ['/js/data.js', 200, 'javascript'], ['/js/app.js', 200, 'javascript'], ['/favicon.svg', 200, 'image/svg+xml'],
+  ['/js/data.js', 200, 'javascript'], ['/js/app.js', 200, 'javascript'], ['/js/search.js', 200, 'javascript'], ['/js/tools.js', 200, 'javascript'], ['/js/export.js', 200, 'javascript'], ['/favicon.svg', 200, 'image/svg+xml'],
   ['/manifest.webmanifest', 200, 'manifest+json'], ['/healthz', 200, 'application/json'], ['/js/supabase.js', 200, 'javascript'],
   ['/nope', 404, 'text/plain'], ['/..%2f..%2fserver.js', 403, 'text/plain']
 ];
@@ -55,7 +55,7 @@ for (const [p, status, type] of expectations) {
   check(r.status === status && r.type.includes(type), `GET ${p} -> ${status} ${type} (got ${r.status} ${r.type})`);
 }
 const home = await get('/');
-check(['styles.css', 'js/data.js', 'js/app.js', 'js/supabase.js', 'favicon.svg', 'manifest.webmanifest'].every((a) => home.body.includes(`"${a}"`)), 'index.html references every local asset by relative path');
+check(['styles.css', 'js/data.js', 'js/search.js', 'js/tools.js', 'js/export.js', 'js/app.js', 'js/supabase.js', 'favicon.svg', 'manifest.webmanifest'].every((a) => home.body.includes(`"${a}"`)), 'index.html references every local asset by relative path');
 check(!/(?:href|src)="\//.test(home.body), 'index.html has no root-absolute asset paths (needed for GitHub Pages subpath)');
 
 // /config.json is 200 with a .env, 503 without; either way it must never leak anything but url + publishable key.
